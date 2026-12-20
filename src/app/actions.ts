@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isDemo, isStripeConfigured, siteUrl } from "@/lib/config";
-import { getService } from "@/lib/data";
+import { getBeat, getService } from "@/lib/data";
 import { feeFor, parisLocalToDate } from "@/lib/money";
 import { stripe } from "@/lib/stripe";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
-import { CATEGORIES, CREDIT_ROLES } from "@/lib/types";
+import { CATEGORIES, CREDIT_ROLES, isHourly } from "@/lib/types";
 
 function str(form: FormData, key: string, max = 600) {
   return String(form.get(key) ?? "").trim().slice(0, max);
@@ -112,6 +112,37 @@ export async function toggleFollow(creatorId: string): Promise<{ following: bool
     .single();
   revalidatePath("/", "layout");
   return { following: true, followersAtFollow: data?.followers_at_follow };
+}
+
+/* ---------- Réactions ---------- */
+
+export async function toggleLike(workId: string): Promise<{ liked: boolean }> {
+  const { supabase, user } = await requireProfile();
+  const { data: existing } = await supabase
+    .from("likes")
+    .select("work_id")
+    .eq("work_id", workId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (existing) {
+    await supabase.from("likes").delete().eq("work_id", workId).eq("profile_id", user.id);
+    return { liked: false };
+  }
+  await supabase.from("likes").insert({ work_id: workId, profile_id: user.id });
+  return { liked: true };
+}
+
+export async function addComment(workId: string, body: string) {
+  const { supabase, profile } = await requireProfile();
+  const text = body.trim().slice(0, 500);
+  if (!text) return null;
+  const { data } = await supabase
+    .from("comments")
+    .insert({ work_id: workId, author_id: profile.id, body: text })
+    .select("id, created_at")
+    .single();
+  if (!data) return null;
+  return { id: data.id, body: text, createdAt: data.created_at, authorHandle: profile.handle, authorName: profile.display_name };
 }
 
 /* ---------- Services et portfolio ---------- */
@@ -249,17 +280,18 @@ export async function createBooking(form: FormData) {
   const found = await getService(serviceId);
   if (!found) fail("/recherche", "Ce service n'existe plus.");
   const { service, creator } = found;
+  const hours = isHourly(service) ? Math.min(12, Math.max(1, Math.round(Number(str(form, "hours", 2)) || 1))) : 1;
   if (mode === "remote" && !service.remoteOk) fail(back, "Ce service se fait uniquement sur place.");
 
   if (isDemo) {
-    const qs = new URLSearchParams({ demo: "1", service: service.id, date: date.toISOString(), mode });
+    const qs = new URLSearchParams({ demo: "1", service: service.id, date: date.toISOString(), mode, hours: String(hours) });
     redirect(`/reservation/confirmee?${qs}`);
   }
 
   const { user } = await requireProfile();
   if (creator.id === user.id) fail(back, "Tu ne peux pas réserver ton propre service.");
   if (isStripeConfigured && !creator.hasPayments) fail(back, "Ce créateur n'a pas encore activé les paiements. Écris-lui en attendant.");
-  const price = service.priceCents;
+  const price = service.priceCents * hours;
   const fee = feeFor(price);
   const admin = createSupabaseAdmin();
   const { data: booking, error } = await admin
@@ -273,6 +305,7 @@ export async function createBooking(form: FormData) {
       mode,
       price_cents: price,
       fee_cents: fee,
+      hours,
       note: str(form, "note", 1000) || null,
       status: isStripeConfigured ? "pending_payment" : "requested",
     })
@@ -286,7 +319,7 @@ export async function createBooking(form: FormData) {
     mode: "payment",
     currency: "eur",
     line_items: [
-      { quantity: 1, price_data: { currency: "eur", unit_amount: price, product_data: { name: `${service.title} avec ${creator.displayName}` } } },
+      { quantity: 1, price_data: { currency: "eur", unit_amount: price, product_data: { name: `${service.title}${hours > 1 ? ` (${hours} h)` : ""} avec ${creator.displayName}` } } },
       { quantity: 1, price_data: { currency: "eur", unit_amount: fee, product_data: { name: "Frais de service UTUZIC (12 %)" } } },
     ],
     payment_intent_data: { transfer_group: booking.id, metadata: { booking_id: booking.id } },
@@ -357,4 +390,98 @@ export async function connectPayments() {
     return_url: `${siteUrl}/profil?paiements=1`,
   });
   redirect(link.url);
+}
+
+/* ---------- Boutique d'instrus ---------- */
+
+export async function buyBeat(form: FormData) {
+  const beatId = str(form, "beat_id", 60);
+  const license = str(form, "license", 20) === "exclusive" ? "exclusive" : "lease";
+  const back = `/instrus/${beatId}`;
+  const beat = await getBeat(beatId);
+  if (!beat) fail("/instrus", "Cette instru n'existe plus.");
+  if (license === "exclusive" && beat.exclusiveSold) fail(back, "L'exclusivité de cette instru est déjà vendue.");
+
+  if (isDemo) {
+    redirect(`/instrus/achat-confirme?${new URLSearchParams({ beat: beat.id, license })}`);
+  }
+
+  const { user } = await requireProfile();
+  if (beat.creatorId === user.id) fail(back, "Tu ne peux pas acheter ta propre instru.");
+  const price = license === "exclusive" ? beat.exclusiveCents : beat.leaseCents;
+  const fee = feeFor(price);
+  const admin = createSupabaseAdmin();
+  const { data: creator } = await admin.from("profiles").select("stripe_account_id").eq("id", beat.creatorId).single();
+  if (isStripeConfigured && !creator?.stripe_account_id) fail(back, "Ce beatmaker n'a pas encore activé les paiements.");
+  const { data: purchase, error } = await admin
+    .from("beat_purchases")
+    .insert({ beat_id: beat.id, buyer_id: user.id, license, price_cents: price, fee_cents: fee, status: isStripeConfigured ? "pending_payment" : "paid" })
+    .select("id")
+    .single();
+  if (error || !purchase) fail(back, "L'achat n'a pas pu être créé.");
+
+  if (!isStripeConfigured) {
+    if (license === "exclusive") await admin.from("beats").update({ exclusive_sold: true }).eq("id", beat.id);
+    redirect(`/instrus/achat-confirme?id=${purchase.id}`);
+  }
+
+  const session = await stripe().checkout.sessions.create({
+    mode: "payment",
+    currency: "eur",
+    line_items: [
+      { quantity: 1, price_data: { currency: "eur", unit_amount: price, product_data: { name: `Instru « ${beat.title} » de ${beat.creatorName} (${license === "exclusive" ? "exclusive" : "location"})` } } },
+      { quantity: 1, price_data: { currency: "eur", unit_amount: fee, product_data: { name: "Frais de service UTUZIC (12 %)" } } },
+    ],
+    payment_intent_data: { transfer_group: purchase.id, metadata: { purchase_id: purchase.id } },
+    metadata: { purchase_id: purchase.id },
+    success_url: `${siteUrl}/instrus/achat-confirme?id=${purchase.id}`,
+    cancel_url: `${siteUrl}${back}`,
+  });
+  await admin.from("beat_purchases").update({ stripe_checkout_id: session.id }).eq("id", purchase.id);
+  redirect(session.url!);
+}
+
+/** Mettre une instru en vente : extrait public + fichier complet privé. */
+export async function addBeat(form: FormData) {
+  const { supabase, user, profile } = await requireProfile();
+  const back = "/profil/modifier";
+  if (profile.category !== "beatmaker") fail(back, "La boutique est réservée aux beatmakers.");
+  const title = str(form, "title", 80);
+  const lease = Number(str(form, "lease", 10).replace(",", "."));
+  const exclusive = Number(str(form, "exclusive", 10).replace(",", "."));
+  const bpm = Number(str(form, "bpm", 4));
+  const preview = form.get("preview");
+  const full = form.get("full");
+  if (!title) fail(back, "Donne un titre à ton instru.");
+  if (!(lease >= 5) || !(exclusive >= lease)) fail(back, "Prix : location 5 € minimum, exclusif au moins égal à la location.");
+  if (!(preview instanceof File) || preview.size === 0 || !preview.type.startsWith("audio/")) fail(back, "Ajoute l'extrait audio (MP3).");
+  if (!(full instanceof File) || full.size === 0) fail(back, "Ajoute le fichier complet (WAV, MP3 ou ZIP des pistes).");
+  if (preview.size > 20 * 1024 * 1024 || full.size > 150 * 1024 * 1024) fail(back, "Fichiers trop lourds (extrait 20 Mo, complet 150 Mo).");
+
+  const ext = (f: File) => f.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+  const previewPath = `${user.id}/beats/${crypto.randomUUID()}.${ext(preview)}`;
+  const fullPath = `${user.id}/${crypto.randomUUID()}.${ext(full)}`;
+  const up1 = await supabase.storage.from("works").upload(previewPath, preview, { contentType: preview.type });
+  const up2 = await supabase.storage.from("beats").upload(fullPath, full, { contentType: full.type || "application/octet-stream" });
+  if (up1.error || up2.error) fail(back, "L'envoi des fichiers a échoué.");
+  await supabase.from("beats").insert({
+    creator_id: user.id,
+    title,
+    genre: str(form, "genre", 40),
+    bpm: Number.isFinite(bpm) && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null,
+    musical_key: str(form, "musical_key", 30),
+    preview_url: supabase.storage.from("works").getPublicUrl(previewPath).data.publicUrl,
+    file_path: fullPath,
+    lease_cents: Math.round(lease * 100),
+    exclusive_cents: Math.round(exclusive * 100),
+  });
+  revalidatePath("/", "layout");
+  redirect(back);
+}
+
+export async function deleteBeat(form: FormData) {
+  const { supabase, user } = await requireProfile();
+  await supabase.from("beats").delete().eq("id", str(form, "id", 60)).eq("creator_id", user.id);
+  revalidatePath("/", "layout");
+  redirect("/profil/modifier");
 }

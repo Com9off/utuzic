@@ -1,0 +1,170 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { addComment, toggleLike } from "@/app/actions";
+import type { Comment } from "@/lib/types";
+import { readDemo, useDemo, writeDemo } from "./demo-store";
+
+type Props = {
+  postId: string;
+  shareUrl: string;
+  title: string;
+  likeCount: number;
+  initialLiked: boolean;
+  comments: Comment[];
+  demo: boolean;
+  signedIn: boolean;
+};
+
+const NONE_BOOL: Record<string, boolean> = {};
+const NONE_COMMENTS: Record<string, Comment[]> = {};
+
+export function PostActions({ postId, shareUrl, title, likeCount, initialLiked, comments, demo, signedIn }: Props) {
+  const demoLikes = useDemo("likes", NONE_BOOL);
+  const demoSaved = useDemo("saved", NONE_BOOL);
+  const demoComments = useDemo("comments", NONE_COMMENTS);
+  const [serverLiked, setServerLiked] = useState(initialLiked);
+  const [extraComments, setExtraComments] = useState<Comment[]>([]);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [pending, start] = useTransition();
+
+  const liked = demo ? Boolean(demoLikes[postId]) : serverLiked;
+  const saved = Boolean(demoSaved[postId]);
+  const allComments = [...comments, ...(demo ? demoComments[postId] ?? [] : extraComments)];
+  const likes = likeCount + (liked && !initialLiked ? 1 : 0) - (!liked && initialLiked ? 1 : 0);
+  const canAct = demo || signedIn;
+
+  function like() {
+    if (demo) {
+      const all = readDemo("likes", NONE_BOOL);
+      writeDemo("likes", { ...all, [postId]: !all[postId] });
+      return;
+    }
+    setServerLiked(!serverLiked);
+    start(async () => setServerLiked((await toggleLike(postId)).liked));
+  }
+
+  function save() {
+    const all = readDemo("saved", NONE_BOOL);
+    writeDemo("saved", { ...all, [postId]: !all[postId] });
+  }
+
+  async function share() {
+    const url = new URL(shareUrl, window.location.origin).toString();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${title} sur UTUZIC`, url });
+      } catch {
+        // partage annulé
+      }
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  function send(e: React.FormEvent) {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body) return;
+    setText("");
+    if (demo) {
+      const all = readDemo("comments", NONE_COMMENTS);
+      const c: Comment = { id: `local-${Date.now()}`, authorHandle: null, authorName: "Toi", body, createdAt: new Date().toISOString() };
+      writeDemo("comments", { ...all, [postId]: [...(all[postId] ?? []), c] });
+      return;
+    }
+    start(async () => {
+      const c = await addComment(postId, body);
+      if (c) setExtraComments((prev) => [...prev, c]);
+    });
+  }
+
+  const btn = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm";
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="-mx-2 flex items-center">
+        {canAct ? (
+          <button type="button" onClick={like} aria-pressed={liked} aria-label={liked ? "Je n'aime plus" : "J'aime"} className={`${btn} ${liked ? "text-rec" : "text-soft"}`}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
+            </svg>
+            <span>{likes.toLocaleString("fr-FR")}</span>
+          </button>
+        ) : (
+          <Link href="/connexion" className={`${btn} text-soft`} aria-label="Se connecter pour aimer">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
+            </svg>
+            <span>{likes.toLocaleString("fr-FR")}</span>
+          </Link>
+        )}
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Commentaires" className={`${btn} text-soft`}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 5h16v11H9l-5 4z" />
+          </svg>
+          <span>{allComments.length}</span>
+        </button>
+        <button type="button" onClick={share} aria-label="Partager" className={`${btn} text-soft`}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
+          </svg>
+          {copied && <span className="text-xs text-neon">Lien copié</span>}
+        </button>
+        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${btn} ml-auto ${saved ? "text-neon" : "text-soft"}`}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 3h12v18l-6-4-6 4z" />
+          </svg>
+        </button>
+      </div>
+
+      {!open && allComments.length > 0 && (
+        <button type="button" onClick={() => setOpen(true)} className="self-start text-left text-[13px] text-soft">
+          <span className="font-semibold text-ink">{allComments[allComments.length - 1].authorName}</span> {allComments[allComments.length - 1].body}
+          {allComments.length > 1 && <span className="block text-mute">Voir les {allComments.length} commentaires</span>}
+        </button>
+      )}
+
+      {open && (
+        <div className="flex flex-col gap-2.5 border-t border-line pt-3">
+          {allComments.length === 0 && <p className="text-[13px] text-mute">Sois le premier à commenter.</p>}
+          <ul className="flex flex-col gap-2">
+            {allComments.map((c) => (
+              <li key={c.id} className="text-[13px] leading-snug">
+                {c.authorHandle ? (
+                  <Link href={`/c/${c.authorHandle}`} className="font-semibold">{c.authorName}</Link>
+                ) : (
+                  <span className="font-semibold">{c.authorName}</span>
+                )}{" "}
+                <span className="text-soft">{c.body}</span>
+              </li>
+            ))}
+          </ul>
+          {canAct ? (
+            <form onSubmit={send} className="flex gap-2">
+              <label htmlFor={`c-${postId}`} className="sr-only">Ton commentaire</label>
+              <input
+                id={`c-${postId}`}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                maxLength={500}
+                placeholder="Ajoute un commentaire…"
+                className="min-h-11 flex-1 rounded-2xl border border-line-strong bg-night px-3.5 text-sm"
+              />
+              <button type="submit" disabled={pending || !text.trim()} className="grad-blue min-h-11 rounded-2xl px-4 text-sm font-semibold text-white disabled:opacity-50">
+                Publier
+              </button>
+            </form>
+          ) : (
+            <Link href="/connexion" className="text-[13px] text-neon">Connecte-toi pour commenter</Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

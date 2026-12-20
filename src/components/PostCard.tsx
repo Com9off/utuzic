@@ -5,25 +5,38 @@ import { Avatar } from "./Avatar";
 import { Credits } from "./Credits";
 import { FollowButton } from "./FollowButton";
 import { Media } from "./Media";
+import { PostActions } from "./PostActions";
 
-export function PostCard({ post, following, demo, showFollow = true }: { post: Post; following: boolean; demo: boolean; showFollow?: boolean }) {
+type Props = {
+  post: Post;
+  following: boolean;
+  liked: boolean;
+  demo: boolean;
+  signedIn: boolean;
+  showFollow?: boolean;
+  showAuthor?: boolean;
+};
+
+export function PostCard({ post, following, liked, demo, signedIn, showFollow = true, showAuthor = true }: Props) {
   const a = post.author;
   return (
-    <article className="flex flex-col gap-3.5 rounded-3xl border border-line bg-surface/85 p-4">
-      <div className="flex items-center gap-3">
-        <Link href={`/c/${a.handle}`} aria-label={`Profil de ${a.displayName}`}>
-          <Avatar name={a.displayName} url={a.avatarUrl} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <Link href={`/c/${a.handle}`} className="block truncate font-semibold">{a.displayName}</Link>
-          <p className="truncate text-xs text-soft">
-            {categoryLabel(a.category)} · {a.city} · {followers(a.followersCount)}
-          </p>
+    <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-surface/85 p-4">
+      {showAuthor && (
+        <div className="flex items-center gap-3">
+          <Link href={`/c/${a.handle}`} aria-label={`Profil de ${a.displayName}`}>
+            <Avatar name={a.displayName} url={a.avatarUrl} />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <Link href={`/c/${a.handle}`} className="block truncate font-semibold">{a.displayName}</Link>
+            <p className="truncate text-xs text-soft">
+              {categoryLabel(a.category)} · {a.city} · {followers(a.followersCount)}
+            </p>
+          </div>
+          {showFollow && (
+            <FollowButton creatorId={a.id} creatorName={a.displayName} followersCount={a.followersCount} initialFollowing={following} demo={demo} />
+          )}
         </div>
-        {showFollow && (
-          <FollowButton creatorId={a.id} creatorName={a.displayName} followersCount={a.followersCount} initialFollowing={following} demo={demo} />
-        )}
-      </div>
+      )}
       <Media work={post} />
       {(post.kind !== "audio" || post.caption) && (
         <div>
@@ -32,6 +45,16 @@ export function PostCard({ post, following, demo, showFollow = true }: { post: P
         </div>
       )}
       <Credits credits={post.credits} />
+      <PostActions
+        postId={post.id}
+        shareUrl={`/c/${a.handle}#post-${post.id}`}
+        title={post.title}
+        likeCount={post.likeCount}
+        initialLiked={liked}
+        comments={post.comments}
+        demo={demo}
+        signedIn={signedIn}
+      />
     </article>
   );
 }

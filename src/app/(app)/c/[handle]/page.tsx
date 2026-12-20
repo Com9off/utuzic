@@ -4,14 +4,13 @@ import { Suspense } from "react";
 import { startConversation } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
-import { Credits } from "@/components/Credits";
-import { Media } from "@/components/Media";
+import { BeatRow } from "@/components/BeatRow";
 import { PostCard } from "@/components/PostCard";
 import { BackLink, Loading, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getCreator, getCreditedPosts, getViewer, isFollowing } from "@/lib/data";
+import { getBeats, getCreator, getCreditedPosts, getLikedIds, getViewer, isFollowing } from "@/lib/data";
 import { euros } from "@/lib/money";
-import { categoryLabel } from "@/lib/types";
+import { categoryLabel, isHourly } from "@/lib/types";
 
 export default function CreatorPage(props: PageProps<"/c/[handle]">) {
   return (
@@ -27,7 +26,13 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
   if (!creator) notFound();
   const isMe = viewer?.id === creator.id;
   const following = viewer && !isMe ? await isFollowing(viewer.id, creator.id) : false;
-  const credited = await getCreditedPosts(creator.id, creator.handle);
+  const [credited, likedIds, beats] = await Promise.all([
+    getCreditedPosts(creator.id, creator.handle),
+    viewer ? getLikedIds(viewer.id) : Promise.resolve([] as string[]),
+    creator.category === "beatmaker" ? getBeats({ creatorId: creator.id }) : Promise.resolve([]),
+  ]);
+  const liked = new Set(likedIds);
+  const mainService = creator.services.find(isHourly) ?? creator.services[0];
 
   return (
     <div className="flex flex-col gap-6">
@@ -73,9 +78,29 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
             </form>
           </div>
         )}
+        {!isMe && mainService && (
+          <Link href={`/reserver/${mainService.id}`} className="grad-red flex min-h-13 items-center justify-center gap-2 rounded-2xl text-base font-bold text-white">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            {creator.category === "studio" || creator.category === "beatmaker" ? "Réserver une séance" : "Réserver"}
+          </Link>
+        )}
+        {!isMe && beats.length > 0 && (
+          <a href="#instrus" className={secondaryButton}>Écouter et acheter ses instrus</a>
+        )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      {beats.length > 0 && (
+        <section id="instrus" className="flex scroll-mt-4 flex-col gap-3">
+          <h2 className="font-display text-lg font-bold">Instrus à vendre</h2>
+          {beats.map((b) => (
+            <BeatRow key={b.id} beat={b} showCreator={false} />
+          ))}
+        </section>
+      )}
+
+      <section id="services" className="flex scroll-mt-4 flex-col gap-3">
         <h2 className="font-display text-lg font-bold">Services et tarifs</h2>
         {creator.services.length === 0 && <p className="text-sm text-mute">Pas encore de service en ligne.</p>}
         {creator.services.map((s) => (
@@ -106,11 +131,7 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
         </div>
         {creator.works.length === 0 && <p className="text-sm text-mute">Rien de publié pour l&apos;instant.</p>}
         {creator.works.map((w) => (
-          <article key={w.id} className="flex flex-col gap-2.5">
-            <Media work={w} />
-            {w.caption && <p className="text-sm text-soft">{w.caption}</p>}
-            <Credits credits={w.credits} />
-          </article>
+          <PostCard key={w.id} post={{ ...w, author: creator }} following={false} liked={liked.has(w.id)} demo={isDemo} signedIn={Boolean(viewer?.profile)} showAuthor={false} />
         ))}
       </section>
 
@@ -119,7 +140,7 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
           <h2 className="font-display text-lg font-bold">Crédité sur</h2>
           <p className="-mt-2 text-[13px] text-soft">Les sons et vidéos d&apos;autres créateurs sur lesquels {creator.displayName} a travaillé.</p>
           {credited.map((p) => (
-            <PostCard key={p.id} post={p} following={false} demo={isDemo} showFollow={false} />
+            <PostCard key={p.id} post={p} following={false} liked={liked.has(p.id)} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={false} />
           ))}
         </section>
       )}

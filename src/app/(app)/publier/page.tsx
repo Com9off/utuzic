@@ -28,11 +28,9 @@ async function Publish({ searchParams }: { searchParams: PageProps<"/publier">["
     return (
       <>
         <p className="rounded-2xl border border-purple bg-purple/15 p-4 text-sm">
-          Mode démo : tu peux voir le formulaire, la publication s&apos;active une fois Supabase branché.
+          Mode démo : tu peux essayer le REC et remplir le formulaire, l&apos;envoi s&apos;active une fois Supabase branché.
         </p>
-        <fieldset disabled className="opacity-70">
-          <PublishForm suggestions={suggestions} />
-        </fieldset>
+        <PublishForm suggestions={suggestions} demo />
       </>
     );
   }

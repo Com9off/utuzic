@@ -5,13 +5,16 @@ Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios,
 ## Ce que fait la V1
 
 - Accueil avec choix du compte : « Je crée » ou « Je découvre ».
-- **Découvrir** : le fil des dernières publications des pépites (moins de 1 000 abonnés), avec lecteur et bouton Suivre.
-- **Publier avec REC** : filmer un freestyle directement depuis le téléphone, ou ajouter un son, un clip ou une image, et **créditer les collaborateurs** (prod, studio, mix, clip, cover, feat). Chacun à sa place : la publication apparaît aussi dans « Crédité sur » sur le profil du beatmaker, du studio, etc.
+- **Découvrir** : le fil des dernières publications des pépites (moins de 1 000 abonnés), avec vidéos, sons et bouton Suivre.
+- **Réagir** : j'aime, commentaires, partage et enregistrement des publications.
+- **Publier avec REC** : filmer un freestyle directement depuis le téléphone (3 minutes maximum, arrêt automatique), ou ajouter un son, un clip ou une image, et **créditer les collaborateurs** (prod, studio, mix, clip, cover, feat). Chacun à sa place : la publication apparaît aussi dans « Crédité sur » sur le profil du beatmaker, du studio, etc.
 - **Badge « découvert à X abonnés »** : enregistré au moment où l'on suit un créateur.
 - **Rechercher** : par nom ou ville, par catégorie, et filtre « à distance ».
 - **Profil créateur** : présentation, abonnés, services avec tarifs, publications et crédits.
-- **Réservation** : date, à distance ou sur place, frais de service de 12 % payés par le client, paiement Stripe.
+- **Boutique d'instrus** : les beatmakers vendent leurs instrus en location ou en exclusif ; l'acheteur écoute un extrait, paie, puis télécharge le fichier complet (lien sécurisé). Le beatmaker est payé tout de suite.
+- **Réservation** : choix du jour et du créneau (les créneaux déjà pris sont barrés), nombre d'heures pour les séances studio, à distance ou sur place, frais de service de 12 % payés par le client, paiement Stripe.
 - Côté créateur : modifier son profil, ajouter ses services, accepter, refuser (remboursement) ou terminer une réservation (l'argent est alors versé au créateur).
+- **Mes réservations et achats** : les séances réservées et les instrus achetées, avec téléchargement.
 - **Messagerie** entre membres.
 - Connexion sans mot de passe, par lien envoyé par e-mail.
 - Site installable sur le téléphone comme une appli.
@@ -25,12 +28,12 @@ npm install
 npm run dev
 ```
 
-Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode démo** avec des créateurs et des prix d'exemple : tout se visite, les abonnements et badges sont gardés dans le navigateur, aucun paiement n'est fait.
+Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode démo** avec des créateurs et des prix d'exemple : tout se visite, les abonnements, j'aime, commentaires, réservations et achats sont gardés dans le navigateur, aucun paiement n'est fait. L'envoi d'une publication est désactivé en démo (le REC fonctionne quand même pour essayer).
 
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`. Il crée les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux). Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.

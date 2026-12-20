@@ -3,13 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { updateBooking } from "@/app/actions";
+import { DemoOrdersList } from "@/components/DemoOrdersList";
 import { BackLink, ErrorNote, Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getBookings, getViewer } from "@/lib/data";
+import { getBookings, getPurchases, getViewer } from "@/lib/data";
 import { euros, shortDate } from "@/lib/money";
 import type { BookingStatus } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Réservations" };
+export const metadata: Metadata = { title: "Mes réservations et achats" };
 
 const STATUS: Record<BookingStatus, string> = {
   pending_payment: "Paiement en attente",
@@ -22,22 +23,24 @@ const STATUS: Record<BookingStatus, string> = {
 
 export default function BookingsPage(props: PageProps<"/profil/reservations">) {
   return (
-    <Suspense fallback={<Loading />}>
-      <Bookings searchParams={props.searchParams} />
-    </Suspense>
+    <div className="flex flex-col gap-4">
+      <BackLink href="/profil">Mon profil</BackLink>
+      <h1 className="font-display text-2xl font-bold">Mes réservations et achats</h1>
+      <Suspense fallback={<Loading />}>
+        <Bookings searchParams={props.searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
 async function Bookings({ searchParams }: { searchParams: PageProps<"/profil/reservations">["searchParams"] }) {
-  if (isDemo) redirect("/profil");
+  if (isDemo) return <DemoOrdersList />;
   const [viewer, sp] = await Promise.all([getViewer(), searchParams]);
   if (!viewer) redirect("/connexion");
-  const bookings = await getBookings(viewer.id);
+  const [bookings, purchases] = await Promise.all([getBookings(viewer.id), getPurchases(viewer.id)]);
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink href="/profil">Mon profil</BackLink>
-      <h1 className="font-display text-2xl font-bold">Réservations</h1>
       <ErrorNote message={sp.erreur} />
       {bookings.length === 0 && <p className="text-sm text-soft">Aucune réservation pour l&apos;instant.</p>}
       <ul className="flex flex-col gap-3">
@@ -70,6 +73,23 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/profil/res
                 <button name="action" value="decline" className="min-h-10 flex-1 rounded-xl border border-line-strong">Refuser</button>
               </form>
             )}
+          </li>
+        ))}
+      </ul>
+      <h2 className="mt-2 font-display text-lg font-bold">Mes instrus achetées</h2>
+      {purchases.length === 0 && <p className="text-sm text-soft">Aucune instru achetée pour l&apos;instant.</p>}
+      <ul className="flex flex-col gap-3">
+        {purchases.map((p) => (
+          <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface/85 p-4 text-sm">
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{p.beat.title}</span>
+              <span className="text-soft">
+                {p.beat.creatorName} · {p.license === "exclusive" ? "exclusif" : "location"} · {euros(p.priceCents + p.feeCents)}
+              </span>
+            </span>
+            <a href={`/api/instrus/${p.id}`} className="grad-blue inline-flex min-h-10 items-center rounded-xl px-3.5 text-[13px] font-semibold text-white">
+              Télécharger
+            </a>
           </li>
         ))}
       </ul>

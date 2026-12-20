@@ -6,7 +6,7 @@ export function Media({ work }: { work: Work }) {
     return <Player id={work.id} title={work.title} genre={work.genre} src={work.fileUrl} />;
   }
   if (work.fileUrl && work.kind === "video") {
-    return <video src={work.fileUrl} controls playsInline preload="metadata" className="aspect-[4/5] w-full rounded-2xl bg-night object-cover" />;
+    return <video src={work.fileUrl} controls playsInline preload="metadata" className="aspect-[4/5] w-full rounded-2xl bg-night object-cover" aria-label={work.title} />;
   }
   if (work.fileUrl && work.kind === "image") {
     // eslint-disable-next-line @next/next/no-img-element

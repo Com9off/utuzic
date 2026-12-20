@@ -24,6 +24,11 @@ export type Service = {
   remoteOk: boolean;
 };
 
+/** Un service facturé à l'heure (séance studio…) : on choisit le nombre d'heures. */
+export function isHourly(s: Pick<Service, "unit">) {
+  return /heure/i.test(s.unit ?? "");
+}
+
 export type CreditRole = "prod" | "studio" | "mix" | "clip" | "cover" | "feat";
 
 export const CREDIT_ROLES: { key: CreditRole; label: string }[] = [
@@ -50,6 +55,28 @@ export type Work = {
   genre: string | null;
   createdAt: string;
   credits: Credit[];
+  likeCount: number;
+  comments: Comment[];
+};
+
+export type Comment = { id: string; authorName: string; authorHandle: string | null; body: string; createdAt: string };
+
+export type BeatLicense = "lease" | "exclusive";
+
+export type Beat = {
+  id: string;
+  creatorId: string;
+  creatorHandle: string;
+  creatorName: string;
+  title: string;
+  genre: string;
+  bpm: number;
+  musicalKey: string;
+  previewUrl: string | null;
+  leaseCents: number;
+  exclusiveCents: number;
+  exclusiveSold: boolean;
+  createdAt: string;
 };
 
 /** Une publication dans le fil, avec son auteur. */

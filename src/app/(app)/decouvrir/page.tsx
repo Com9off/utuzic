@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PostCard } from "@/components/PostCard";
 import { Logo } from "@/components/Logo";
 import { Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getFeed, getFollowedIds, getViewer } from "@/lib/data";
+import { getFeed, getFollowedIds, getLikedIds, getViewer } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Découvrir" };
 
@@ -13,7 +14,12 @@ export default function DiscoverPage() {
     <div className="flex flex-col gap-4">
       <header className="flex items-center justify-between">
         <Logo />
-        <span className="rounded-full border border-line-strong px-3 py-1.5 text-xs text-soft">Toute la France</span>
+        <Link href="/instrus" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-strong px-3 text-xs font-semibold">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="text-neon">
+            <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
+          </svg>
+          Boutique d&apos;instrus
+        </Link>
       </header>
       <div>
         <h1 className="font-display text-[22px] font-bold">Pépites du moment</h1>
@@ -30,14 +36,16 @@ export default function DiscoverPage() {
 
 async function Feed() {
   const [posts, viewer] = await Promise.all([getFeed(), getViewer()]);
-  const followed = viewer ? new Set(await getFollowedIds(viewer.id)) : new Set<string>();
+  const [followedIds, likedIds] = viewer ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id)]) : [[], []];
+  const followed = new Set(followedIds);
+  const liked = new Set(likedIds);
   if (posts.length === 0) {
     return <p className="text-sm text-soft">Pas encore de pépites ici. Les premières prises arrivent bientôt.</p>;
   }
   return (
     <div className="flex flex-col gap-4">
       {posts.map((p) => (
-        <PostCard key={p.id} post={p} following={followed.has(p.author.id)} demo={isDemo} showFollow={p.author.id !== viewer?.id} />
+        <PostCard key={p.id} post={p} following={followed.has(p.author.id)} liked={liked.has(p.id)} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={p.author.id !== viewer?.id} />
       ))}
     </div>
   );

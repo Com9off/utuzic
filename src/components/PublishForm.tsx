@@ -1,40 +1,91 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { publishPost } from "@/app/actions";
 import { CREDIT_ROLES } from "@/lib/types";
+import { REC_MAX_SECONDS, Recorder } from "./Recorder";
 import { inputClass, primaryButton } from "./ui";
 
 type Suggestion = { handle: string; name: string };
 
-export function PublishForm({ suggestions }: { suggestions: Suggestion[] }) {
+export function PublishForm({ suggestions, demo = false }: { suggestions: Suggestion[]; demo?: boolean }) {
   const [fileName, setFileName] = useState<string | null>(null);
   const [rows, setRows] = useState([0]);
   const [pending, setPending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [tooLong, setTooLong] = useState(false);
+  const recInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => setFileName(e.currentTarget.files?.[0]?.name ?? null);
+  function showPreview(file: File) {
+    setFileName(file.name);
+    setPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return file.type.startsWith("video/") ? URL.createObjectURL(file) : null;
+    });
+  }
+
+  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0];
+    if (!file) return;
+    setTooLong(false);
+    showPreview(file);
+    // Une prise filmée avec l'appareil photo ne doit pas dépasser 3 minutes
+    if (e.currentTarget === recInput.current && file.type.startsWith("video/")) {
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.onloadedmetadata = () => {
+        if (v.duration > REC_MAX_SECONDS + 1) {
+          setTooLong(true);
+          if (recInput.current) recInput.current.value = "";
+          setFileName(null);
+          setPreview(null);
+        }
+      };
+      v.src = URL.createObjectURL(file);
+    }
+  }
+
+  function applyTake(file: File) {
+    setRecording(false);
+    if (fileInput.current) fileInput.current.value = "";
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    if (recInput.current) recInput.current.files = dt.files;
+    setTooLong(false);
+    showPreview(file);
+  }
 
   return (
     <form action={publishPost} onSubmit={() => setPending(true)} className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-2.5">
-        <label className="grad-red flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl text-center font-semibold text-white">
+        <div className="grad-red relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl text-center font-semibold text-white">
+          <button type="button" onClick={() => setRecording(true)} className="absolute inset-0 rounded-3xl" aria-label="REC, filmer (3 minutes maximum)" />
           <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full border-2 border-white">
             <span className="rec-dot size-4 rounded-full bg-white" />
           </span>
           REC, filmer
-          <input type="file" name="file" accept="video/*" capture="user" onChange={onFile} className="sr-only" />
-        </label>
+          <span className="text-[11px] font-normal">3 min max</span>
+          <input ref={recInput} type="file" name="file" accept="video/*" capture="user" onChange={onFile} className="sr-only" tabIndex={-1} aria-hidden="true" />
+        </div>
         <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-line-strong bg-surface text-center font-semibold">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-neon" aria-hidden="true">
             <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
           </svg>
           Ajouter un son, une vidéo ou une image
-          <input type="file" name="file" accept="audio/*,video/*,image/*" onChange={onFile} className="sr-only" />
+          <input ref={fileInput} type="file" name="file" accept="audio/*,video/*,image/*" onChange={onFile} className="sr-only" />
         </label>
       </div>
-      <p className="-mt-2 text-[13px] text-soft" aria-live="polite">
-        {fileName ? `Fichier prêt : ${fileName}` : "Freestyle filmé direct, son enregistré ou clip : 50 Mo maximum."}
+      <p className={`-mt-2 text-[13px] ${tooLong ? "text-rec" : "text-soft"}`} aria-live="polite">
+        {tooLong
+          ? "Ta prise dépasse 3 minutes : coupe-la ou refais un REC."
+          : fileName
+            ? `Fichier prêt : ${fileName}`
+            : "Freestyle filmé direct (3 min max), son enregistré ou clip : 50 Mo maximum."}
       </p>
+      {preview && <video src={preview} controls playsInline className="-mt-2 aspect-[4/5] w-full rounded-2xl bg-night object-cover" />}
+      {recording && <Recorder onDone={applyTake} onClose={() => setRecording(false)} />}
 
       <label className="flex flex-col gap-1.5 text-xs text-soft">
         Titre
@@ -76,8 +127,8 @@ export function PublishForm({ suggestions }: { suggestions: Suggestion[] }) {
         </datalist>
       </fieldset>
 
-      <button type="submit" disabled={pending} className={primaryButton}>
-        {pending ? "Envoi en cours…" : "Publier"}
+      <button type="submit" disabled={pending || demo} className={primaryButton}>
+        {demo ? "Publication désactivée en démo" : pending ? "Envoi en cours…" : "Publier"}
       </button>
     </form>
   );

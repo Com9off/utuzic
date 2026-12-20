@@ -1,14 +1,15 @@
 import "server-only";
 import { isDemo } from "./config";
-import { DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS } from "./demo-data";
+import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS } from "./demo-data";
 import { createSupabaseServer } from "./supabase/server";
 import type {
-  Badge, Booking, CategoryKey, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
+  Badge, Beat, Booking, CategoryKey, Comment, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
 } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const WORK_FIELDS = "id, kind, title, genre, caption, file_url, created_at, credits(role, profile:profiles(handle, display_name))";
+const WORK_FIELDS =
+  "id, kind, title, genre, caption, file_url, created_at, like_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
 const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id";
 
 const CREATOR_SELECT =
@@ -41,6 +42,13 @@ function toWork(w: any): Work {
     credits: (w.credits ?? [])
       .filter((c: any) => c.profile)
       .map((c: any) => ({ role: c.role, handle: c.profile.handle, name: c.profile.display_name })),
+    likeCount: w.like_count ?? 0,
+    comments: (w.comments ?? [])
+      .map((c: any): Comment => ({
+        id: c.id, body: c.body, createdAt: c.created_at,
+        authorHandle: c.author?.handle ?? null, authorName: c.author?.display_name ?? "Membre",
+      }))
+      .sort((a: Comment, b: Comment) => (a.createdAt < b.createdAt ? -1 : 1)),
   };
 }
 
@@ -245,4 +253,66 @@ export async function getConversation(
     summary: { id: c.id, otherName: other.display_name, otherHandle: other.handle, lastMessage: "", lastAt: c.last_message_at },
     messages: (msgs ?? []).map((m) => ({ id: m.id, mine: m.sender_id === viewerId, body: m.body, createdAt: m.created_at })),
   };
+}
+
+export async function getLikedIds(viewerId: string): Promise<string[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("likes").select("work_id").eq("profile_id", viewerId).limit(1000);
+  return (data ?? []).map((r) => r.work_id);
+}
+
+/* ---------- Boutique d'instrus ---------- */
+
+const BEAT_SELECT = "*, creator:profiles!beats_creator_id_fkey(handle, display_name)";
+
+function toBeat(b: any): Beat {
+  return {
+    id: b.id, creatorId: b.creator_id, creatorHandle: b.creator.handle, creatorName: b.creator.display_name,
+    title: b.title, genre: b.genre, bpm: b.bpm, musicalKey: b.musical_key, previewUrl: b.preview_url,
+    leaseCents: b.lease_cents, exclusiveCents: b.exclusive_cents, exclusiveSold: b.exclusive_sold, createdAt: b.created_at,
+  };
+}
+
+export async function getBeats(opts: { genre?: string; creatorId?: string } = {}): Promise<Beat[]> {
+  if (isDemo) {
+    return DEMO_BEATS.filter(
+      (b) => (!opts.genre || b.genre === opts.genre) && (!opts.creatorId || b.creatorId === opts.creatorId),
+    ).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  }
+  const supabase = await createSupabaseServer();
+  let q = supabase.from("beats").select(BEAT_SELECT);
+  if (opts.genre) q = q.eq("genre", opts.genre);
+  if (opts.creatorId) q = q.eq("creator_id", opts.creatorId);
+  const { data } = await q.order("created_at", { ascending: false }).limit(100);
+  return (data ?? []).map(toBeat);
+}
+
+export async function getBeat(id: string): Promise<Beat | null> {
+  if (isDemo) return DEMO_BEATS.find((b) => b.id === id) ?? null;
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("beats").select(BEAT_SELECT).eq("id", id).maybeSingle();
+  return data ? toBeat(data) : null;
+}
+
+export type Purchase = { id: string; beat: Beat; license: "lease" | "exclusive"; priceCents: number; feeCents: number; createdAt: string };
+
+export async function getPurchases(viewerId: string): Promise<Purchase[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("beat_purchases")
+    .select(`id, license, price_cents, fee_cents, created_at, beat:beats(${BEAT_SELECT})`)
+    .eq("buyer_id", viewerId)
+    .eq("status", "paid")
+    .order("created_at", { ascending: false });
+  return (data ?? []).map((p: any) => ({
+    id: p.id, beat: toBeat(p.beat), license: p.license, priceCents: p.price_cents, feeCents: p.fee_cents, createdAt: p.created_at,
+  }));
+}
+
+/** Créneaux déjà pris d'un créateur (pour griser le calendrier de réservation). */
+export async function getTakenSlots(creatorId: string): Promise<string[]> {
+  if (isDemo) return [];
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.rpc("taken_slots", { creator: creatorId });
+  return (data ?? []).map((r: any) => r.scheduled_at);
 }

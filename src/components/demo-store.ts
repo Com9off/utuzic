@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
-/** Abonnements du mode démo, gardés dans le navigateur. */
-const KEY = "utuzic-demo-follows";
+/**
+ * Petit stockage du mode démo, gardé dans le navigateur :
+ * abonnements, j'aime, commentaires, réservations et achats.
+ */
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -15,26 +17,32 @@ function subscribe(listener: () => void) {
   };
 }
 
-const getSnapshot = () => localStorage.getItem(KEY) ?? "{}";
-const getServerSnapshot = () => "{}";
+const serverSnapshot = () => null;
 
-function parse(raw: string): Record<string, number> {
+function parse<T>(raw: string | null, fallback: T): T {
+  if (!raw) return fallback;
   try {
-    return JSON.parse(raw);
+    return JSON.parse(raw) as T;
   } catch {
-    return {};
+    return fallback;
   }
 }
 
-export function useDemoFollows() {
-  return parse(useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot));
+export function useDemo<T>(key: string, fallback: T): T {
+  const raw = useSyncExternalStore(subscribe, () => localStorage.getItem(`utuzic-demo-${key}`), serverSnapshot);
+  return parse(raw, fallback);
 }
 
-export function readDemoFollows() {
-  return parse(getSnapshot());
+export function readDemo<T>(key: string, fallback: T): T {
+  return parse(localStorage.getItem(`utuzic-demo-${key}`), fallback);
 }
 
-export function writeDemoFollows(value: Record<string, number>) {
-  localStorage.setItem(KEY, JSON.stringify(value));
+export function writeDemo(key: string, value: unknown) {
+  localStorage.setItem(`utuzic-demo-${key}`, JSON.stringify(value));
   listeners.forEach((l) => l());
 }
+
+const NO_FOLLOWS: Record<string, number> = {};
+export const useDemoFollows = () => useDemo("follows", NO_FOLLOWS);
+export const readDemoFollows = () => readDemo("follows", NO_FOLLOWS);
+export const writeDemoFollows = (v: Record<string, number>) => writeDemo("follows", v);

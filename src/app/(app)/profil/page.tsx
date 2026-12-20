@@ -25,6 +25,7 @@ async function Me() {
     return (
       <div className="flex flex-col gap-4">
         <PageTitle sub="Compte gratuit. Plus tu découvres un artiste tôt, plus ton badge a de la valeur.">Mon profil</PageTitle>
+        <Link href="/profil/reservations" className={secondaryButton}>Mes réservations et achats</Link>
         <h2 className="font-display text-lg font-bold">Mes badges de dénicheur</h2>
         <DemoBadges creators={DEMO_CREATORS.map((c) => ({ id: c.id, handle: c.handle, displayName: c.displayName }))} />
         <p className="text-xs text-mute">Mode démo : les comptes s&apos;activent une fois Supabase branché (voir le README).</p>
@@ -60,7 +61,7 @@ async function Me() {
       <div className="grid grid-cols-2 gap-2.5">
         {creator && <Link href={`/c/${p.handle}`} className={secondaryButton}>Voir mon profil</Link>}
         <Link href="/profil/modifier" className={secondaryButton}>Modifier</Link>
-        <Link href="/profil/reservations" className={secondaryButton}>Réservations</Link>
+        <Link href="/profil/reservations" className={secondaryButton}>Réservations et achats</Link>
       </div>
 
       {creator && isStripeConfigured && (
