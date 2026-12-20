@@ -14,6 +14,8 @@ type DemoWork = {
   likes: number;
   credits?: [CreditRole, string][];
   comments?: [string, string][];
+  /** Son libre de droits utilisé dans la démo, avec son crédit. */
+  source?: [string, string];
 };
 
 type DemoInput = Omit<Creator, "services" | "works" | "avatarUrl" | "hasPayments"> & {
@@ -29,9 +31,11 @@ const raw: DemoInput[] = [
     works: [
       { kind: "video", title: "Freestyle dans la cuisine", genre: "Rap", file: "/demo/freestyle.mp4", at: "2026-12-20T09:30:00+01:00", likes: 41,
         caption: "Premier freestyle filmé direct dans l'appli. Prod de @dlx-beats.", credits: [["prod", "dlx-beats"]],
+        source: ["Voix : « Bass In Your Face » de Donnie Ozone · CC BY 3.0", "https://archive.org/details/BassInYourFaceAcapellaTrapStyle140BPMCCBY"],
         comments: [["nyla-k", "Le flow sur la 2e partie !!"], ["dlx-beats", "Ça tue, on fait le son en entier ?"]] },
-      { kind: "audio", title: "Creuse la nuit", genre: "Rap", file: "/demo/creuse-la-nuit.mp3", at: "2026-12-18T20:00:00+01:00", likes: 63,
-        caption: "Mon premier son studio.", credits: [["prod", "kayo-prod"], ["studio", "studio-sud-side"], ["cover", "mara-graph"]],
+      { kind: "audio", title: "Go On and Get It (extrait)", genre: "Rap", file: "/demo/go-on-and-get-it.mp3", at: "2026-12-18T20:00:00+01:00", likes: 63,
+        source: ["Son : « Go On and Get It » de MC J-Me, arrangé par Digi Hartatak · CC BY 3.0", "https://archive.org/details/go_on_and_get_it"],
+        caption: "Le son qui m'a donné envie de rapper. Je le kicke en ce moment.",
         comments: [["studio-sud-side", "Content du rendu, reviens quand tu veux."]] },
     ],
   },
@@ -75,7 +79,8 @@ const raw: DemoInput[] = [
     id: "d-b2b", handle: "bloc-2-booking", displayName: "Bloc 2 Booking", category: "manager", city: "Lille", remote: true, followersCount: 1200,
     bio: "Management et booking de jeunes artistes. Premier rendez-vous en visio pour faire le point sur ton projet.",
     services: [["Rendez-vous conseil carrière", 4000, "45 min", true]],
-    works: [{ kind: "video", title: "Présentation", genre: "Management", file: "/demo/presentation.mp4", at: "2026-11-30T12:00:00+01:00", likes: 40 }],
+    works: [{ kind: "video", title: "Présentation", genre: "Management", file: "/demo/presentation.mp4", at: "2026-11-30T12:00:00+01:00", likes: 40,
+      source: ["Son : « Knowledge Is Painful » de Deadman & Digi Hartatak feat. MC J-Me · CC BY 3.0", "https://archive.org/details/knowledge_is_painful"] }],
   },
   {
     id: "d-dlx", handle: "dlx-beats", displayName: "DLX Beats", category: "beatmaker", city: "Paris 19e", remote: true, followersCount: 1840,
@@ -90,7 +95,8 @@ const raw: DemoInput[] = [
     id: "d-oeil", handle: "oeil-noir-films", displayName: "Œil Noir Films", category: "clippeur", city: "Lyon", remote: false, followersCount: 2310,
     bio: "Clips et visualizers. Je me déplace partout en France, frais de route en plus.",
     services: [["Clip, 1 jour de tournage", 45000, null, false], ["Visualizer", 15000, null, true]],
-    works: [{ kind: "video", title: "Showreel clips", genre: "Vidéo", file: "/demo/showreel-clips.mp4", at: "2026-12-01T12:00:00+01:00", likes: 302 }],
+    works: [{ kind: "video", title: "Showreel clips", genre: "Vidéo", file: "/demo/showreel-clips.mp4", at: "2026-12-01T12:00:00+01:00", likes: 302,
+      source: ["Son : « Get Back » de MC J-Me · CC BY 3.0", "https://archive.org/details/Jaime"] }],
   },
 ];
 
@@ -112,6 +118,7 @@ export const DEMO_CREATORS: Creator[] = raw.map((c) => ({
     createdAt: w.at,
     fileUrl: w.file ?? null,
     likeCount: w.likes,
+    source: w.source ? { label: w.source[0], url: w.source[1] } : null,
     repostCount: Math.round(w.likes / 6),
     credits: (w.credits ?? []).map(([role, handle]) => ({ role, handle, name: nameOf(handle) })),
     comments: (w.comments ?? []).map(([handle, body], j): Comment => ({

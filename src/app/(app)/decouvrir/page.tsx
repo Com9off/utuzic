@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
 import { Logo } from "@/components/Logo";
 import { Loading } from "@/components/ui";
@@ -45,8 +46,23 @@ async function Feed() {
   if (posts.length === 0) {
     return <p className="text-sm text-soft">Pas encore de pépites ici. Les premières prises arrivent bientôt.</p>;
   }
+  const authors = [...new Map(posts.map((p) => [p.author.id, p.author])).values()];
   return (
     <div className="flex flex-col gap-4">
+      <ul aria-label="Pépites à découvrir" className="-mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        {authors.map((a) => (
+          <li key={a.id} className="shrink-0">
+            <Link href={`/c/${a.handle}`} className="flex w-[72px] flex-col items-center gap-1.5">
+              <span className="grad-red rounded-full p-[2.5px]">
+                <span className="block rounded-full bg-night p-[2.5px]">
+                  <Avatar name={a.displayName} url={a.avatarUrl} size={58} />
+                </span>
+              </span>
+              <span className="w-full truncate text-center text-[11px] text-soft">{a.displayName}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
       {posts.map((p) => (
         <PostCard key={p.id} post={p} following={followed.has(p.author.id)} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={p.author.id !== viewer?.id} />
       ))}

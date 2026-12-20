@@ -7,6 +7,7 @@ export function Player({ id, title, genre, src }: { id: string; title: string; g
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   const seed = [...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 9973, 7);
   const bars = Array.from({ length: 32 }, (_, i) => 6 + ((seed * (i + 3) * 17) % 19));
@@ -46,17 +47,33 @@ export function Player({ id, title, genre, src }: { id: string; title: string; g
         <p className="truncate text-[13px] font-semibold">
           {title} {genre && <span className="font-normal text-mute">· {genre}</span>}
         </p>
-        <div className="mt-1.5 flex h-6 items-center gap-0.5" aria-hidden="true">
+        <div
+          className={`mt-1.5 flex h-6 items-center gap-0.5 ${src ? "cursor-pointer" : ""}`}
+          aria-hidden="true"
+          onClick={(e) => {
+            const el = audio.current;
+            if (!el || !el.duration) return;
+            const box = e.currentTarget.getBoundingClientRect();
+            el.currentTime = ((e.clientX - box.left) / box.width) * el.duration;
+            if (el.paused) void el.play().catch(() => setPlaying(false));
+          }}
+        >
           {bars.map((h, i) => (
-            <span key={i} className={`w-1 rounded-sm ${i < lit ? "bg-neon" : "bg-line-strong"}`} style={{ height: h }} />
+            <span key={i} className={`w-1 rounded-sm transition-colors ${i < lit ? "bg-neon" : "bg-line-strong"}`} style={{ height: h }} />
           ))}
         </div>
       </div>
+      {src && duration > 0 && (
+        <span className="shrink-0 font-mono text-[11px] text-mute">
+          {Math.floor((duration * (1 - progress)) / 60)}:{String(Math.floor((duration * (1 - progress)) % 60)).padStart(2, "0")}
+        </span>
+      )}
       {src && (
         <audio
           ref={audio}
           src={src}
-          preload="none"
+          preload="metadata"
+          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))}

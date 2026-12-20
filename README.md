@@ -23,6 +23,15 @@ Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios,
 
 Pas dans la V1 : lives et battles, abonnement Pro, boosts, appli native sur les stores.
 
+### Sons de la démo
+
+Les instrus de la démo sont fabriquées pour l'occasion. Les morceaux de rap sont des sons libres de droits sous licence Creative Commons BY 3.0, crédités sur chaque publication :
+
+- « Go On and Get It » de MC J-Me, arrangé par Digi Hartatak : https://archive.org/details/go_on_and_get_it
+- « Knowledge Is Painful » de Deadman & Digi Hartatak feat. MC J-Me : https://archive.org/details/knowledge_is_painful
+- « Get Back » de MC J-Me : https://archive.org/details/Jaime
+- Voix « Bass In Your Face » de Donnie Ozone, posée sur une instru maison : https://archive.org/details/BassInYourFaceAcapellaTrapStyle140BPMCCBY
+
 ## Lancer le site en local
 
 ```bash
@@ -35,7 +44,7 @@ Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode d
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) et `supabase/migrations/0004_reposts.sql` (republier). Ils créent les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) et `supabase/migrations/0005_securite.sql`. Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.

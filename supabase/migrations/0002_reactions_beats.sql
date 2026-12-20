@@ -90,7 +90,7 @@ create policy "voir ses achats ou ses ventes" on public.beat_purchases for selec
 
 -- Fichiers complets des instrus : bucket privé, lien de téléchargement signé côté serveur
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('beats', 'beats', false, 157286400)
+values ('beats', 'beats', false, 52428800)
 on conflict (id) do nothing;
 create policy "déposer ses instrus" on storage.objects for insert to authenticated
   with check (bucket_id = 'beats' and (storage.foldername(name))[1] = auth.uid()::text);

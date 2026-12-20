@@ -40,10 +40,19 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
   return (
     <div className="flex flex-col gap-6">
       <title>{`${creator.displayName} · UTUZIC`}</title>
-      <section className="-mx-5 -mt-5 flex flex-col gap-4 border-b border-line bg-surface/85 px-5 pb-6 pt-2">
-        <BackLink href="/decouvrir">Découvrir</BackLink>
-        <div className="flex items-center gap-4">
-          <Avatar name={creator.displayName} url={creator.avatarUrl} size={76} />
+      <section className="-mx-5 -mt-5 flex flex-col gap-4 border-b border-line bg-surface/85 px-5 pb-6">
+        <div className={`-mx-5 h-28 px-5 pt-1 ${creator.category === "studio" || creator.category === "clippeur" ? "grad-red" : "grad-blue"}`}>
+          <div className="relative">
+            <span aria-hidden="true" className="absolute right-0 top-3 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 font-mono text-[11px] text-white">
+              <span className="rec-dot size-2 rounded-full bg-rec" /> {categoryLabel(creator.category).toUpperCase()}
+            </span>
+            <BackLink href="/decouvrir">Découvrir</BackLink>
+          </div>
+        </div>
+        <div className="-mt-16 flex flex-col gap-2">
+          <span className="self-start rounded-full bg-night p-1">
+            <Avatar name={creator.displayName} url={creator.avatarUrl} size={84} />
+          </span>
           <div>
             <h1 className="font-display text-2xl font-bold">{creator.displayName}</h1>
             <p className="text-[13px] text-soft">{categoryLabel(creator.category)} · {creator.city}</p>

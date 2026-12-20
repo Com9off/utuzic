@@ -6,6 +6,7 @@ import { Credits } from "./Credits";
 import { FollowButton } from "./FollowButton";
 import { Media } from "./Media";
 import { PostActions } from "./PostActions";
+import { TimeAgo } from "./TimeAgo";
 
 type Props = {
   post: Post;
@@ -22,7 +23,7 @@ type Props = {
 export function PostCard({ post, following, liked, reposted = false, viewerId = null, demo, signedIn, showFollow = true, showAuthor = true }: Props) {
   const a = post.author;
   return (
-    <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-surface/85 p-4">
+    <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-gradient-to-b from-surface-2/90 to-surface/85 p-4 shadow-[0_10px_40px_-20px_rgba(155,48,255,0.45)]">
       {showAuthor && (
         <div className="flex items-center gap-3">
           <Link href={`/c/${a.handle}`} aria-label={`Profil de ${a.displayName}`}>
@@ -33,13 +34,14 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
             <p className="truncate text-xs text-soft">
               {categoryLabel(a.category)} · {a.city} · {followers(a.followersCount)}
             </p>
+            <p className="text-[11px] text-mute"><TimeAgo iso={post.createdAt} /></p>
           </div>
           {showFollow && (
             <FollowButton creatorId={a.id} creatorName={a.displayName} followersCount={a.followersCount} initialFollowing={following} demo={demo} />
           )}
         </div>
       )}
-      <Media work={post} />
+      <Media work={post} author={{ displayName: a.displayName, handle: a.handle }} />
       {(post.kind !== "audio" || post.caption) && (
         <div>
           {post.kind !== "audio" && <h2 className="font-semibold">{post.title}</h2>}
@@ -47,6 +49,11 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
         </div>
       )}
       <Credits credits={post.credits} />
+      {post.source && (
+        <a href={post.source.url} target="_blank" rel="noopener noreferrer" className="-mt-1 text-[11px] leading-snug text-mute underline-offset-2 hover:underline">
+          ♪ {post.source.label}
+        </a>
+      )}
       <PostActions
         postId={post.id}
         shareUrl={`/c/${a.handle}#post-${post.id}`}

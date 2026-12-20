@@ -11,9 +11,11 @@ export const metadata: Metadata = {
   description:
     "Trouve ton beatmaker, ton studio, ton clippeur partout en France. Ou découvre les pépites avant tout le monde.",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "UTUZIC", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#07060b" };
+export const viewport: Viewport = { themeColor: "#07060b", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
