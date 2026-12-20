@@ -25,7 +25,7 @@ type DemoInput = Omit<Creator, "services" | "works" | "avatarUrl" | "hasPayments
 
 const raw: DemoInput[] = [
   {
-    id: "d-tiago", handle: "tiago", displayName: "Tiago", category: "artiste", city: "Guéret", remote: true, followersCount: 87,
+    id: "d-tiago", handle: "tiago", displayName: "Tiago", category: "artiste", city: "Guéret", remote: true, followersCount: 87, isPro: false,
     bio: "Rappeur de la Creuse, je cherche une prod et un studio pour mon premier EP. Ouvert aux featurings.",
     services: [["Topline / écriture", 8000, "par titre", true]],
     works: [
@@ -40,7 +40,7 @@ const raw: DemoInput[] = [
     ],
   },
   {
-    id: "d-nyla", handle: "nyla-k", displayName: "Nyla K", category: "artiste", city: "Clermont-Ferrand", remote: false, followersCount: 312,
+    id: "d-nyla", handle: "nyla-k", displayName: "Nyla K", category: "artiste", city: "Clermont-Ferrand", remote: false, followersCount: 312, isPro: false,
     bio: "Chanteuse R&B, 3 singles sortis. Je fais des featurings et des chœurs en studio.",
     services: [["Featuring", 12000, "par titre", false], ["Chœurs en studio", 6000, "la séance", false]],
     works: [
@@ -51,7 +51,7 @@ const raw: DemoInput[] = [
     ],
   },
   {
-    id: "d-kayo", handle: "kayo-prod", displayName: "Kayo Prod", category: "beatmaker", city: "Brest", remote: true, followersCount: 205,
+    id: "d-kayo", handle: "kayo-prod", displayName: "Kayo Prod", category: "beatmaker", city: "Brest", remote: true, followersCount: 205, isPro: false,
     bio: "Beatmaker breton, boom bap et R&B. Je vends mes instrus ici et je fais des séances de prod à distance.",
     services: [["Séance de prod à distance", 6000, "2 h", true]],
     works: [
@@ -60,7 +60,7 @@ const raw: DemoInput[] = [
     ],
   },
   {
-    id: "d-mara", handle: "mara-graph", displayName: "Mara Graph", category: "graphiste", city: "Rennes", remote: true, followersCount: 540,
+    id: "d-mara", handle: "mara-graph", displayName: "Mara Graph", category: "graphiste", city: "Rennes", remote: true, followersCount: 540, isPro: false,
     bio: "Covers de singles et visuels réseaux pour artistes indé. Tout se fait à distance.",
     services: [["Cover de single", 6000, null, true], ["Pack cover + visuels réseaux", 11000, null, true]],
     works: [
@@ -70,20 +70,20 @@ const raw: DemoInput[] = [
     ],
   },
   {
-    id: "d-sud", handle: "studio-sud-side", displayName: "Studio Sud Side", category: "studio", city: "Marseille", remote: true, followersCount: 960,
+    id: "d-sud", handle: "studio-sud-side", displayName: "Studio Sud Side", category: "studio", city: "Marseille", remote: true, followersCount: 960, isPro: true,
     bio: "Studio indépendant, cabine traitée, ingé son sur place. Mix et master possibles à distance.",
     services: [["Enregistrement", 3500, "l'heure", false], ["Mix", 9000, "par titre", true], ["Mix + master à distance", 12000, "par titre", true]],
     works: [{ kind: "audio", title: "Showreel mix", genre: "Studio", file: "/demo/showreel-mix.mp3", at: "2026-12-05T12:00:00+01:00", likes: 57 }],
   },
   {
-    id: "d-b2b", handle: "bloc-2-booking", displayName: "Bloc 2 Booking", category: "manager", city: "Lille", remote: true, followersCount: 1200,
+    id: "d-b2b", handle: "bloc-2-booking", displayName: "Bloc 2 Booking", category: "manager", city: "Lille", remote: true, followersCount: 1200, isPro: true,
     bio: "Management et booking de jeunes artistes. Premier rendez-vous en visio pour faire le point sur ton projet.",
     services: [["Rendez-vous conseil carrière", 4000, "45 min", true]],
     works: [{ kind: "video", title: "Présentation", genre: "Management", file: "/demo/presentation.mp4", at: "2026-11-30T12:00:00+01:00", likes: 40,
       source: ["Son : « Knowledge Is Painful » de Deadman & Digi Hartatak feat. MC J-Me · CC BY 3.0", "https://archive.org/details/knowledge_is_painful"] }],
   },
   {
-    id: "d-dlx", handle: "dlx-beats", displayName: "DLX Beats", category: "beatmaker", city: "Paris 19e", remote: true, followersCount: 1840,
+    id: "d-dlx", handle: "dlx-beats", displayName: "DLX Beats", category: "beatmaker", city: "Paris 19e", remote: true, followersCount: 1840, isPro: true,
     bio: "Beatmaker drill et trap. Instrus en location ou en exclusif dans ma boutique, et séances de prod dans mon home studio.",
     services: [["Séance de prod avec moi", 4000, "l'heure", false], ["Instru sur mesure", 25000, null, true]],
     works: [
@@ -92,7 +92,7 @@ const raw: DemoInput[] = [
     ],
   },
   {
-    id: "d-oeil", handle: "oeil-noir-films", displayName: "Œil Noir Films", category: "clippeur", city: "Lyon", remote: false, followersCount: 2310,
+    id: "d-oeil", handle: "oeil-noir-films", displayName: "Œil Noir Films", category: "clippeur", city: "Lyon", remote: false, followersCount: 2310, isPro: true,
     bio: "Clips et visualizers. Je me déplace partout en France, frais de route en plus.",
     services: [["Clip, 1 jour de tournage", 45000, null, false], ["Visualizer", 15000, null, true]],
     works: [{ kind: "video", title: "Showreel clips", genre: "Vidéo", file: "/demo/showreel-clips.mp4", at: "2026-12-01T12:00:00+01:00", likes: 302,

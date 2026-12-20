@@ -6,6 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { BeatRow } from "@/components/BeatRow";
 import { PostCard } from "@/components/PostCard";
+import { ProBadge } from "@/components/ProBadge";
 import { BackLink, Loading, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getBeats, getCreator, getCreditedPosts, getLikedIds, getRepostedIds, getRepostedPosts, getViewer, isFollowing } from "@/lib/data";
@@ -54,7 +55,10 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
             <Avatar name={creator.displayName} url={creator.avatarUrl} size={84} />
           </span>
           <div>
-            <h1 className="font-display text-2xl font-bold">{creator.displayName}</h1>
+            <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
+              {creator.displayName}
+              <ProBadge pro={creator.isPro} />
+            </h1>
             <p className="text-[13px] text-soft">{categoryLabel(creator.category)} · {creator.city}</p>
             <p className="text-[13px] text-neon">{creator.remote ? "À distance possible" : "Sur place"}</p>
           </div>

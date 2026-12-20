@@ -6,6 +6,7 @@ import { Credits } from "./Credits";
 import { FollowButton } from "./FollowButton";
 import { Media } from "./Media";
 import { PostActions } from "./PostActions";
+import { ProBadge } from "./ProBadge";
 import { TimeAgo } from "./TimeAgo";
 
 type Props = {
@@ -30,7 +31,10 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
             <Avatar name={a.displayName} url={a.avatarUrl} />
           </Link>
           <div className="min-w-0 flex-1">
-            <Link href={`/c/${a.handle}`} className="block truncate font-semibold">{a.displayName}</Link>
+            <span className="flex items-center gap-1.5">
+              <Link href={`/c/${a.handle}`} className="truncate font-semibold">{a.displayName}</Link>
+              <ProBadge pro={a.isPro} className="shrink-0" />
+            </span>
             <p className="truncate text-xs text-soft">
               {categoryLabel(a.category)} · {a.city} · {followers(a.followersCount)}
             </p>

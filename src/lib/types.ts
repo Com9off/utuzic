@@ -95,6 +95,8 @@ export type Creator = {
   remote: boolean;
   avatarUrl: string | null;
   followersCount: number;
+  /** Professionnel vérifié (SIRET) ; sinon particulier. */
+  isPro: boolean;
   hasPayments: boolean;
   services: Service[];
   works: Work[];

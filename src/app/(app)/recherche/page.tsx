@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
+import { ProBadge } from "@/components/ProBadge";
 import { Loading, PageTitle, inputClass } from "@/components/ui";
 import { searchCreators } from "@/lib/data";
 import { euros } from "@/lib/money";
@@ -29,14 +30,16 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
   const q = one(sp.q) ?? "";
   const cat = one(sp.cat) ?? "tous";
   const remote = one(sp.distance) === "1";
-  const results = await searchCreators({ q, cat, remote });
+  const pro = one(sp.pro) === "1";
+  const results = await searchCreators({ q, cat, remote, pro });
 
-  const href = (next: { cat?: string; remote?: boolean }) => {
+  const href = (next: { cat?: string; remote?: boolean; pro?: boolean }) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     const c = next.cat ?? cat;
     if (c !== "tous") p.set("cat", c);
     if (next.remote ?? remote) p.set("distance", "1");
+    if (next.pro ?? pro) p.set("pro", "1");
     const s = p.toString();
     return s ? `/recherche?${s}` : "/recherche";
   };
@@ -51,6 +54,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
           <input id="q" name="q" defaultValue={q} placeholder="ex. Marseille, DLX Beats" className={inputClass} />
           {cat !== "tous" && <input type="hidden" name="cat" value={cat} />}
           {remote && <input type="hidden" name="distance" value="1" />}
+          {pro && <input type="hidden" name="pro" value="1" />}
           <button type="submit" className="grad-blue rounded-2xl px-4 font-semibold text-white">OK</button>
         </div>
       </form>
@@ -85,6 +89,21 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
         </span>
       </Link>
 
+      <Link
+        href={href({ pro: !pro })}
+        role="switch"
+        aria-checked={pro}
+        className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm"
+      >
+        <span className="flex flex-col">
+          <span>Seulement les pros vérifiés</span>
+          <span className="text-xs text-mute">Entreprise déclarée, SIRET contrôlé par UTUZIC</span>
+        </span>
+        <span className={`flex h-6.5 w-11 shrink-0 items-center rounded-full p-[3px] ${pro ? "justify-end bg-purple" : "justify-start bg-line-strong"}`}>
+          <span className="size-5 rounded-full bg-ink" />
+        </span>
+      </Link>
+
       <p className="text-xs text-mute">
         {results.length} {results.length > 1 ? "créateurs" : "créateur"} partout en France
       </p>
@@ -97,7 +116,10 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
               <Link href={`/c/${c.handle}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface/85 p-3">
                 <Avatar name={c.displayName} url={c.avatarUrl} size={44} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{c.displayName}</span>
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    {c.displayName}
+                    <ProBadge pro={c.isPro} />
+                  </span>
                   <span className="block text-xs text-soft">{categoryLabel(c.category)} · {c.city}</span>
                   <span className="block text-xs text-neon">
                     {c.remote ? "À distance possible" : "Sur place"}

@@ -11,10 +11,10 @@ import type {
 
 const WORK_FIELDS =
   "id, kind, title, genre, caption, file_url, created_at, like_count, repost_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
-const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id";
+const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, is_pro";
 
 const CREATOR_SELECT =
-  "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, services(id, creator_id, title, price_cents, unit, remote_ok), works(" + WORK_FIELDS + ")";
+  "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, is_pro, services(id, creator_id, title, price_cents, unit, remote_ok), works(" + WORK_FIELDS + ")";
 
 function toService(s: any): Service {
   return { id: s.id, creatorId: s.creator_id, title: s.title, priceCents: s.price_cents, unit: s.unit, remoteOk: s.remote_ok };
@@ -31,6 +31,7 @@ function toCreator(row: any): Creator {
     remote: row.remote,
     avatarUrl: row.avatar_url,
     followersCount: row.followers_count,
+    isPro: Boolean(row.is_pro),
     hasPayments: Boolean(row.stripe_account_id),
     services: (row.services ?? []).map(toService).sort((a: Service, b: Service) => a.priceCents - b.priceCents),
     works: (row.works ?? []).map(toWork).sort((a: Work, b: Work) => (a.createdAt < b.createdAt ? 1 : -1)),
@@ -128,7 +129,7 @@ export async function getRepostedPosts(creatorId: string, handle: string): Promi
   return ids.map((id) => posts.find((p) => p.id === id)).filter((p): p is Post => Boolean(p));
 }
 
-export async function searchCreators(opts: { q?: string; cat?: string; remote?: boolean }): Promise<Creator[]> {
+export async function searchCreators(opts: { q?: string; cat?: string; remote?: boolean; pro?: boolean }): Promise<Creator[]> {
   const q = (opts.q ?? "").trim().toLowerCase();
   const cat = opts.cat && opts.cat !== "tous" ? (opts.cat as CategoryKey) : null;
   if (isDemo) {
@@ -136,6 +137,7 @@ export async function searchCreators(opts: { q?: string; cat?: string; remote?: 
       (c) =>
         (!cat || c.category === cat) &&
         (!opts.remote || c.remote) &&
+        (!opts.pro || c.isPro) &&
         (!q || `${c.displayName} ${c.city}`.toLowerCase().includes(q)),
     );
   }
@@ -143,6 +145,7 @@ export async function searchCreators(opts: { q?: string; cat?: string; remote?: 
   let query = supabase.from("profiles").select(CREATOR_SELECT).eq("account_type", "creator");
   if (cat) query = query.eq("category", cat);
   if (opts.remote) query = query.eq("remote", true);
+  if (opts.pro) query = query.eq("is_pro", true);
   if (q) {
     const safe = q.replace(/[%,()]/g, " ");
     query = query.or(`display_name.ilike.%${safe}%,city.ilike.%${safe}%`);

@@ -87,6 +87,13 @@ export async function saveProfile(form: FormData) {
     ? await supabase.from("profiles").update(values).eq("id", user.id)
     : await supabase.from("profiles").insert({ id: user.id, ...values, referred_by: await sponsorFromCookie(user.id) });
   if (error) fail(back, error.code === "23505" ? "Cet identifiant est déjà pris." : "Enregistrement impossible.");
+
+  const siret = str(form, "siret", 20).replace(/\s/g, "");
+  if (siret && accountType === "creator") {
+    if (!/^[0-9]{14}$/.test(siret)) fail(back, "Le SIRET compte 14 chiffres.");
+    // Une seule demande par compte ; elle est validée à la main après vérification.
+    await supabase.from("pro_requests").insert({ profile_id: user.id, siret });
+  }
   revalidatePath("/", "layout");
   redirect("/profil");
 }

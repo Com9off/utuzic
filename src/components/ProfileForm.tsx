@@ -75,6 +75,13 @@ export function ProfileForm({ back, initial, submitLabel }: { back: string; init
             <input type="checkbox" name="remote" defaultChecked={initial.remote} className="size-5 accent-purple" />
             Je travaille aussi à distance
           </label>
+          <label className="flex flex-col gap-1.5 text-xs text-soft">
+            Tu es professionnel ? Ton numéro SIRET (facultatif)
+            <input name="siret" inputMode="numeric" autoComplete="off" maxLength={17} placeholder="14 chiffres" className={inputClass} />
+            <span className="text-mute">
+              On le vérifie, puis le badge Pro s&apos;affiche sur ton profil. Sans SIRET, tu restes « Particulier » : tu peux quand même vendre et être réservé.
+            </span>
+          </label>
         </>
       )}
 
