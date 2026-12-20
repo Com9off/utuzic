@@ -125,6 +125,11 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
                     {c.remote ? "À distance possible" : "Sur place"}
                     {from !== undefined && ` · dès ${euros(from)}`}
                   </span>
+                  {c.profile?.rating && (
+                    <span className="block text-xs text-mute">
+                      <span className="text-[#ffc542]">★</span> {c.profile.rating.average.toLocaleString("fr-FR")} ({c.profile.rating.count} avis) · répond en {c.profile.responseTime}
+                    </span>
+                  )}
                 </span>
               </Link>
             </li>

@@ -37,12 +37,16 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
   const liked = new Set(likedIds);
   const reposted = new Set(myReposts);
   const mainService = creator.services.find(isHourly) ?? creator.services[0];
+  const p = creator.profile;
 
   return (
     <div className="flex flex-col gap-6">
       <title>{`${creator.displayName} · UTUZIC`}</title>
       <section className="-mx-5 -mt-5 flex flex-col gap-4 border-b border-line bg-surface/85 px-5 pb-6">
-        <div className={`-mx-5 h-28 px-5 pt-1 ${creator.category === "studio" || creator.category === "clippeur" ? "grad-red" : "grad-blue"}`}>
+        <div
+          className={`-mx-5 h-28 px-5 pt-1 ${p ? "" : creator.category === "studio" || creator.category === "clippeur" ? "grad-red" : "grad-blue"}`}
+          style={p ? { backgroundImage: `radial-gradient(120% 140% at 90% 0%, ${p.banner[0]}, ${p.banner[1]} 70%)` } : undefined}
+        >
           <div className="relative">
             <span aria-hidden="true" className="absolute right-0 top-3 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 font-mono text-[11px] text-white">
               <span className="rec-dot size-2 rounded-full bg-rec" /> {categoryLabel(creator.category).toUpperCase()}
@@ -64,7 +68,14 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
           </div>
         </div>
         {creator.bio && <p className="text-sm leading-relaxed text-soft">{creator.bio}</p>}
-        <dl className="flex gap-6">
+        {p && p.tags.length > 0 && (
+          <ul aria-label="Styles" className="-mt-1 flex flex-wrap gap-1.5">
+            {p.tags.map((t) => (
+              <li key={t} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-soft">{t}</li>
+            ))}
+          </ul>
+        )}
+        <dl className="flex flex-wrap gap-x-6 gap-y-3">
           <div>
             <dt className="sr-only">Abonnés</dt>
             <dd className="font-display text-lg font-bold">{creator.followersCount.toLocaleString("fr-FR")}</dd>
@@ -75,7 +86,29 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
             <dd className="font-display text-lg font-bold">{creator.works.length}</dd>
             <dd className="text-xs text-mute">publications</dd>
           </div>
+          {p?.rating && (
+            <div>
+              <dt className="sr-only">Note</dt>
+              <dd className="flex items-center gap-1 font-display text-lg font-bold">
+                <span aria-hidden="true" className="text-[#ffc542]">★</span>
+                {p.rating.average.toLocaleString("fr-FR")}
+              </dd>
+              <dd className="text-xs text-mute">{p.rating.count} avis</dd>
+            </div>
+          )}
+          {p && p.completedJobs > 0 && (
+            <div>
+              <dt className="sr-only">Prestations réalisées</dt>
+              <dd className="font-display text-lg font-bold">{p.completedJobs}</dd>
+              <dd className="text-xs text-mute">{p.completedJobs > 1 ? "prestations" : "prestation"}</dd>
+            </div>
+          )}
         </dl>
+        {p && (
+          <p className="-mt-1 text-xs text-mute">
+            Répond en {p.responseTime} · Membre depuis {memberSince(p.memberSince)}
+          </p>
+        )}
         {isMe ? (
           <Link href="/profil/modifier" className={secondaryButton}>Modifier mon profil</Link>
         ) : (
@@ -151,6 +184,31 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
         ))}
       </section>
 
+      {p && p.reviews.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-bold">Avis clients</h2>
+          <ul className="flex flex-col gap-2.5">
+            {p.reviews.map((r) => (
+              <li key={`${r.authorName}-${r.createdAt}`} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface/85 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  {r.authorHandle ? (
+                    <Link href={`/c/${r.authorHandle}`} className="text-sm font-semibold">{r.authorName}</Link>
+                  ) : (
+                    <span className="text-sm font-semibold">{r.authorName}</span>
+                  )}
+                  <span className="text-sm text-[#ffc542]" aria-label={`${r.rating} sur 5`}>
+                    {"★".repeat(Math.round(r.rating))}
+                    <span className="text-line-strong">{"★".repeat(5 - Math.round(r.rating))}</span>
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-soft">{r.text}</p>
+                <p className="text-xs text-mute">{r.service} · {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {credited.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg font-bold">Crédité sur</h2>
@@ -172,4 +230,10 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
       )}
     </div>
   );
+}
+
+const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+function memberSince(ym: string) {
+  const [y, m] = ym.split("-").map(Number);
+  return `${MONTHS[(m || 1) - 1]} ${y}`;
 }

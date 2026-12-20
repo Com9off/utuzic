@@ -98,8 +98,29 @@ export type Creator = {
   /** Professionnel vérifié (SIRET) ; sinon particulier. */
   isPro: boolean;
   hasPayments: boolean;
+  /** Vie du profil (démo pour l'instant ; avec les vrais comptes, calculée depuis les réservations et les avis). */
+  profile?: CreatorProfile | null;
   services: Service[];
   works: Work[];
+};
+
+export type Review = {
+  authorHandle: string | null;
+  authorName: string;
+  rating: number;
+  text: string;
+  service: string;
+  createdAt: string;
+};
+
+export type CreatorProfile = {
+  banner: [string, string];
+  memberSince: string;
+  responseTime: string;
+  completedJobs: number;
+  rating: { average: number; count: number } | null;
+  tags: string[];
+  reviews: Review[];
 };
 
 export type Viewer = {
