@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { addComment, toggleLike, toggleRepost } from "@/app/actions";
 import type { Comment } from "@/lib/types";
 import { readDemo, useDemo, writeDemo } from "./demo-store";
+import { ReportButton } from "./ReportButton";
 
 type Props = {
   postId: string;
@@ -146,11 +147,14 @@ export function PostActions({
           </svg>
           {copied && <span className="text-xs text-neon">Lien copié</span>}
         </button>
-        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${btn} ml-auto ${saved ? "text-neon" : "text-soft"}`}>
+        <div className="ml-auto flex items-center">
+          <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} />
+        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${btn} ${saved ? "text-neon" : "text-soft"}`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 3h12v18l-6-4-6 4z" />
           </svg>
         </button>
+        </div>
       </div>
 
       {!open && allComments.length > 0 && (

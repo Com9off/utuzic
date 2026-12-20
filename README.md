@@ -16,6 +16,8 @@ Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios,
 - **Réservation** : choix du jour et du créneau (les créneaux déjà pris sont barrés), nombre d'heures pour les séances studio, à distance ou sur place, frais de service de 12 % payés par le client, paiement Stripe.
 - Côté créateur : modifier son profil, ajouter ses services, accepter, refuser (remboursement) ou terminer une réservation (l'argent est alors versé au créateur).
 - **Pro ou particulier** : un badge « Pro » (SIRET vérifié par UTUZIC) ou « Particulier » sur chaque créateur, et un filtre « Seulement les pros vérifiés » dans la recherche. Pour valider un pro, voir `supabase/migrations/0006_pros.sql`.
+- **Signalements et modération** : un drapeau sur chaque publication et chaque profil, et une page `/admin/signalements` pour masquer un contenu ou classer le signalement. Pour devenir admin : `update profiles set is_admin = true where handle = 'ton-pseudo';` dans le SQL Editor.
+- **Pages légales (brouillons)** : `/cgu`, `/mentions-legales`, `/confidentialite`. Les champs entre crochets sont à compléter après l'immatriculation de la société.
 - **Mes réservations et achats** : les séances réservées et les instrus achetées, avec téléchargement.
 - **Programme Parrains** (30 pros sur invitation) : code parrain et lien d'invitation, compteur d'inscrits vérifiés, paliers 50 / 200 / 500 / 1 000 et leurs récompenses. Pour nommer un parrain, voir `supabase/migrations/0003_parrains.sql`.
 - **Messagerie** entre membres.
@@ -45,7 +47,7 @@ Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode d
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) , `supabase/migrations/0005_securite.sql` et `supabase/migrations/0006_pros.sql`. Ils créent les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) , `supabase/migrations/0005_securite.sql` `supabase/migrations/0006_pros.sql` et `supabase/migrations/0007_moderation.sql` (signalements). Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.

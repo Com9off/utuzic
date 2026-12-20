@@ -7,6 +7,7 @@ import { FollowButton } from "@/components/FollowButton";
 import { BeatRow } from "@/components/BeatRow";
 import { PostCard } from "@/components/PostCard";
 import { ProBadge } from "@/components/ProBadge";
+import { ReportButton } from "@/components/ReportButton";
 import { BackLink, Loading, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getBeats, getCreator, getCreditedPosts, getLikedIds, getRepostedIds, getRepostedPosts, getViewer, isFollowing } from "@/lib/data";
@@ -227,6 +228,12 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
             <PostCard key={p.id} post={p} following={false} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={false} />
           ))}
         </section>
+      )}
+      {!isMe && (
+        <div className="flex items-center justify-center gap-1 text-xs text-mute">
+          <ReportButton target="profile" targetId={creator.id} label="ce profil" demo={isDemo} signedIn={Boolean(viewer?.profile)} />
+          Signaler ce profil
+        </div>
       )}
     </div>
   );

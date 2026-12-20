@@ -135,6 +135,7 @@ export type Viewer = {
     bio: string;
     remote: boolean;
     stripeAccountId: string | null;
+    isAdmin: boolean;
   } | null;
 };
 

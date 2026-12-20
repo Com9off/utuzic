@@ -69,6 +69,12 @@ async function Book({
         days={days}
         payLabel={isStripeConfigured ? "Confirmer et payer" : "Envoyer la demande"}
       />
+      <p className="text-xs leading-relaxed text-mute">
+        {creator.isPro
+          ? `${creator.displayName} est un pro vérifié. `
+          : `${creator.displayName} vend en tant que particulier : le droit de rétractation de la consommation ne s'applique pas. `}
+        <a href="/cgu" className="underline underline-offset-2">Conditions de réservation</a>
+      </p>
     </div>
   );
 }

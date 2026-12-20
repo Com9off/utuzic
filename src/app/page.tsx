@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LegalLinks } from "@/components/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { isDemo } from "@/lib/config";
 import { cleanCode } from "@/lib/referral";
@@ -40,6 +41,7 @@ export default function Home(props: PageProps<"/">) {
           </Link>
         )}
       </div>
+      <LegalLinks className="mt-auto pb-6 pt-10" />
     </main>
   );
 }

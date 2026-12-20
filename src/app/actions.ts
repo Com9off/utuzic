@@ -7,6 +7,7 @@ import { isDemo, isStripeConfigured, siteUrl } from "@/lib/config";
 import { getBeat, getService } from "@/lib/data";
 import { feeFor, parisLocalToDate } from "@/lib/money";
 import { REFERRAL_COOKIE, cleanCode } from "@/lib/referral";
+import { REPORT_REASONS, type ReportTarget } from "@/lib/moderation";
 import { stripe } from "@/lib/stripe";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { CATEGORIES, CREDIT_ROLES, isHourly } from "@/lib/types";
@@ -521,4 +522,41 @@ export async function deleteBeat(form: FormData) {
   await supabase.from("beats").delete().eq("id", str(form, "id", 60)).eq("creator_id", user.id);
   revalidatePath("/", "layout");
   redirect("/profil/modifier");
+}
+
+/* ---------- Signalements et modération ---------- */
+
+export async function reportContent(target: ReportTarget, targetId: string, reason: string, details: string) {
+  const { supabase, user } = await requireProfile();
+  if (!["work", "profile", "comment"].includes(target) || !REPORT_REASONS.some((r) => r.key === reason)) return { ok: false };
+  // Un seul signalement par personne et par contenu : un doublon est simplement ignoré.
+  await supabase.from("reports").insert({
+    reporter_id: user.id, target_type: target, target_id: targetId, reason, details: details.trim().slice(0, 500) || null,
+  });
+  return { ok: true };
+}
+
+async function requireAdmin() {
+  const { profile } = await requireProfile();
+  if (!profile.is_admin) redirect("/");
+  return createSupabaseAdmin();
+}
+
+/** Admin : masquer la publication signalée (ou la remettre), puis classer le signalement. */
+export async function moderateReport(form: FormData) {
+  const admin = await requireAdmin();
+  const id = str(form, "report_id", 40);
+  const action = str(form, "action", 20);
+  const { data: report } = await admin.from("reports").select("target_type, target_id").eq("id", id).maybeSingle();
+  if (!report) redirect("/admin/signalements");
+  if (action === "hide" && report.target_type === "work") {
+    await admin.from("works").update({ hidden: true }).eq("id", report.target_id);
+  }
+  if (action === "hide" && report.target_type === "comment") {
+    await admin.from("comments").delete().eq("id", report.target_id);
+  }
+  // Tous les signalements sur ce même contenu sont classés ensemble.
+  await admin.from("reports").update({ status: "resolved" }).eq("target_type", report.target_type).eq("target_id", report.target_id);
+  revalidatePath("/", "layout");
+  redirect("/admin/signalements");
 }

@@ -73,7 +73,7 @@ export async function getViewer(): Promise<Viewer | null> {
     profile: p
       ? {
           handle: p.handle, displayName: p.display_name, accountType: p.account_type, category: p.category,
-          city: p.city, bio: p.bio, remote: p.remote, stripeAccountId: p.stripe_account_id,
+          city: p.city, bio: p.bio, remote: p.remote, stripeAccountId: p.stripe_account_id, isAdmin: Boolean(p.is_admin),
         }
       : null,
   };
@@ -358,4 +358,47 @@ export async function getSponsorStats(): Promise<SponsorStats | null> {
   const { data } = await supabase.rpc("sponsor_stats");
   const row = Array.isArray(data) ? data[0] : null;
   return row ? { code: row.code, verified: Number(row.verified), pending: Number(row.pending) } : null;
+}
+
+/* ---------- Modération ---------- */
+
+export type ReportRow = {
+  id: string; targetType: "work" | "profile" | "comment"; targetId: string; reason: string; details: string | null;
+  createdAt: string; reporterName: string; targetLabel: string; targetHref: string | null;
+};
+
+/** Signalements ouverts (réservé aux admins ; la RLS ne renvoie rien aux autres). */
+export async function getOpenReports(): Promise<ReportRow[]> {
+  if (isDemo) {
+    return [
+      { id: "r1", targetType: "work", targetId: "d-kayo-w1", reason: "droits", details: "Je crois que la mélodie vient d'un son connu.",
+        createdAt: "2026-12-20T21:40:00+01:00", reporterName: "Un membre", targetLabel: "« Soleil de Brest » de Kayo Prod", targetHref: "/c/kayo-prod" },
+      { id: "r2", targetType: "profile", targetId: "d-yanis", reason: "arnaque", details: null,
+        createdAt: "2026-12-20T18:05:00+01:00", reporterName: "Un membre", targetLabel: "Profil de Yanis", targetHref: "/c/yanis-bzh" },
+    ];
+  }
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("reports")
+    .select("id, target_type, target_id, reason, details, created_at, reporter:profiles!reports_reporter_id_fkey(display_name)")
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  const rows = data ?? [];
+  const workIds = rows.filter((r) => r.target_type === "work").map((r) => r.target_id);
+  const profileIds = rows.filter((r) => r.target_type === "profile").map((r) => r.target_id);
+  const [{ data: works }, { data: profiles }] = await Promise.all([
+    workIds.length ? supabase.from("works").select("id, title, author:profiles!works_creator_id_fkey(handle, display_name)").in("id", workIds) : Promise.resolve({ data: [] as any[] }),
+    profileIds.length ? supabase.from("profiles").select("id, handle, display_name").in("id", profileIds) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  return rows.map((r: any) => {
+    const w = (works ?? []).find((x: any) => x.id === r.target_id);
+    const p = (profiles ?? []).find((x: any) => x.id === r.target_id);
+    return {
+      id: r.id, targetType: r.target_type, targetId: r.target_id, reason: r.reason, details: r.details, createdAt: r.created_at,
+      reporterName: r.reporter?.display_name ?? "Un membre",
+      targetLabel: w ? `« ${w.title} » de ${w.author?.display_name}` : p ? `Profil de ${p.display_name}` : "Commentaire",
+      targetHref: w ? `/c/${w.author?.handle}#post-${w.id}` : p ? `/c/${p.handle}` : null,
+    };
+  });
 }

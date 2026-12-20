@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signInWithEmail } from "@/app/actions";
+import { LegalLinks } from "@/components/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { ErrorNote, inputClass, primaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
@@ -23,6 +24,7 @@ export default function LoginPage(props: PageProps<"/connexion">) {
           <LoginForm searchParams={props.searchParams} />
         </Suspense>
       )}
+      <LegalLinks className="mt-auto pb-6" />
     </main>
   );
 }
@@ -47,6 +49,10 @@ async function LoginForm({ searchParams }: { searchParams: PageProps<"/connexion
         <input type="email" name="email" required autoComplete="email" className={inputClass} />
       </label>
       <button type="submit" className={primaryButton}>Recevoir mon lien</button>
+      <p className="text-xs leading-relaxed text-mute">
+        En continuant, tu acceptes les <Link href="/cgu" className="underline underline-offset-2">conditions d&apos;utilisation</Link> et
+        la <Link href="/confidentialite" className="underline underline-offset-2">politique de confidentialité</Link>.
+      </p>
     </form>
   );
 }

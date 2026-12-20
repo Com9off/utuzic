@@ -5,6 +5,7 @@ import { connectPayments, signOut } from "@/app/actions";
 import { BadgeList } from "@/components/BadgeList";
 import { DemoBadges } from "@/components/DemoBadges";
 import { DemoReposts } from "@/components/DemoReposts";
+import { LegalLinks } from "@/components/LegalLinks";
 import { Loading, PageTitle, primaryButton, secondaryButton } from "@/components/ui";
 import { isDemo, isStripeConfigured } from "@/lib/config";
 import { DEMO_CREATORS, DEMO_POSTS } from "@/lib/demo-data";
@@ -15,9 +16,12 @@ export const metadata: Metadata = { title: "Mon profil" };
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Me />
-    </Suspense>
+    <>
+      <Suspense fallback={<Loading />}>
+        <Me />
+      </Suspense>
+      <LegalLinks className="mt-10" />
+    </>
   );
 }
 
@@ -28,6 +32,7 @@ async function Me() {
         <PageTitle sub="Compte gratuit. Plus tu découvres un artiste tôt, plus ton badge a de la valeur.">Mon profil</PageTitle>
         <Link href="/profil/reservations" className={secondaryButton}>Mes réservations et achats</Link>
         <Link href="/profil/parrainage" className={secondaryButton}>Programme Parrains</Link>
+        <Link href="/admin/signalements" className={secondaryButton}>Modération (admin)</Link>
         <h2 className="font-display text-lg font-bold">Mes badges de dénicheur</h2>
         <DemoBadges creators={DEMO_CREATORS.map((c) => ({ id: c.id, handle: c.handle, displayName: c.displayName }))} />
         <h2 className="font-display text-lg font-bold">Mes republications</h2>
@@ -70,6 +75,8 @@ async function Me() {
         <Link href="/profil/reservations" className={secondaryButton}>Réservations et achats</Link>
         {creator && <Link href="/profil/parrainage" className={secondaryButton}>Parrains</Link>}
       </div>
+
+      {p.isAdmin && <Link href="/admin/signalements" className={secondaryButton}>Modération</Link>}
 
       {creator && isStripeConfigured && (
         <form action={connectPayments} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface/85 p-4">
