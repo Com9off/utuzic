@@ -11,13 +11,15 @@ type Props = {
   post: Post;
   following: boolean;
   liked: boolean;
+  reposted?: boolean;
+  viewerId?: string | null;
   demo: boolean;
   signedIn: boolean;
   showFollow?: boolean;
   showAuthor?: boolean;
 };
 
-export function PostCard({ post, following, liked, demo, signedIn, showFollow = true, showAuthor = true }: Props) {
+export function PostCard({ post, following, liked, reposted = false, viewerId = null, demo, signedIn, showFollow = true, showAuthor = true }: Props) {
   const a = post.author;
   return (
     <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-surface/85 p-4">
@@ -51,6 +53,9 @@ export function PostCard({ post, following, liked, demo, signedIn, showFollow = 
         title={post.title}
         likeCount={post.likeCount}
         initialLiked={liked}
+        repostCount={post.repostCount}
+        initialReposted={reposted}
+        canRepost={post.author.id !== viewerId}
         comments={post.comments}
         demo={demo}
         signedIn={signedIn}

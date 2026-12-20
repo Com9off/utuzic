@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { BottomNav } from "@/components/BottomNav";
+import { SinglePlayback } from "@/components/SinglePlayback";
 import { isDemo } from "@/lib/config";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -10,6 +11,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           Mode démo : créateurs et prix d&apos;exemple
         </p>
       )}
+      <SinglePlayback />
       <main className="mx-auto w-full max-w-md px-5 pb-28 pt-5">{children}</main>
       <Suspense>
         <BottomNav />

@@ -6,7 +6,8 @@ Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios,
 
 - Accueil avec choix du compte : « Je crée » ou « Je découvre ».
 - **Découvrir** : le fil des dernières publications des pépites (moins de 1 000 abonnés), avec vidéos, sons et bouton Suivre.
-- **Réagir** : j'aime, commentaires, partage et enregistrement des publications.
+- **Réagir** : j'aime, commentaires, republier, partager et enregistrer. Les publications republiées apparaissent dans « Republié » sur le profil.
+- Une seule écoute à la fois : lancer un son ou une vidéo arrête celle d'avant.
 - **Publier avec REC** : filmer un freestyle directement depuis le téléphone (3 minutes maximum, arrêt automatique), ou ajouter un son, un clip ou une image, et **créditer les collaborateurs** (prod, studio, mix, clip, cover, feat). Chacun à sa place : la publication apparaît aussi dans « Crédité sur » sur le profil du beatmaker, du studio, etc.
 - **Badge « découvert à X abonnés »** : enregistré au moment où l'on suit un créateur.
 - **Rechercher** : par nom ou ville, par catégorie, et filtre « à distance ».
@@ -34,7 +35,7 @@ Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode d
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) et `supabase/migrations/0003_parrains.sql` (programme Parrains). Ils créent les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) et `supabase/migrations/0004_reposts.sql` (republier). Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.

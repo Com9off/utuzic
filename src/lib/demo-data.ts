@@ -112,6 +112,7 @@ export const DEMO_CREATORS: Creator[] = raw.map((c) => ({
     createdAt: w.at,
     fileUrl: w.file ?? null,
     likeCount: w.likes,
+    repostCount: Math.round(w.likes / 6),
     credits: (w.credits ?? []).map(([role, handle]) => ({ role, handle, name: nameOf(handle) })),
     comments: (w.comments ?? []).map(([handle, body], j): Comment => ({
       id: `${c.id}-w${i}-c${j}`, authorHandle: handle, authorName: nameOf(handle), body, createdAt: w.at,
@@ -123,6 +124,13 @@ export const DEMO_CREATORS: Creator[] = raw.map((c) => ({
 export const DEMO_POSTS: Post[] = DEMO_CREATORS.flatMap(({ services: _s, works, ...author }) =>
   works.map((w) => ({ ...w, author })),
 ).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+
+/** Republications de démo : les plus gros comptes poussent les pépites. */
+export const DEMO_REPOSTS: Record<string, string[]> = {
+  "dlx-beats": ["d-tiago-w0", "d-nyla-w0"],
+  "studio-sud-side": ["d-tiago-w1"],
+  "oeil-noir-films": ["d-nyla-w1", "d-kayo-w0"],
+};
 
 /** Boutique d'instrus de démo. Les extraits portent un petit carillon en filigrane. */
 const beat = (

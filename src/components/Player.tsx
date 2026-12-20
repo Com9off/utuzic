@@ -13,11 +13,12 @@ export function Player({ id, title, genre, src }: { id: string; title: string; g
 
   function toggle() {
     const el = audio.current;
-    if (el) {
-      if (playing) el.pause();
-      else void el.play();
+    if (!el) {
+      setPlaying(!playing);
+      return;
     }
-    setPlaying(!playing);
+    if (playing) el.pause();
+    else void el.play().catch(() => setPlaying(false));
   }
 
   const lit = src ? Math.round(progress * bars.length) : playing ? Math.round(bars.length / 2) : 0;
@@ -56,11 +57,10 @@ export function Player({ id, title, genre, src }: { id: string; title: string; g
           ref={audio}
           src={src}
           preload="none"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
           onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))}
-          onEnded={() => {
-            setPlaying(false);
-            setProgress(0);
-          }}
+          onEnded={() => setProgress(0)}
         />
       )}
     </div>

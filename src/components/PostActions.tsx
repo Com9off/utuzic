@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { addComment, toggleLike } from "@/app/actions";
+import { addComment, toggleLike, toggleRepost } from "@/app/actions";
 import type { Comment } from "@/lib/types";
 import { readDemo, useDemo, writeDemo } from "./demo-store";
 
@@ -12,6 +12,9 @@ type Props = {
   title: string;
   likeCount: number;
   initialLiked: boolean;
+  repostCount: number;
+  initialReposted: boolean;
+  canRepost: boolean;
   comments: Comment[];
   demo: boolean;
   signedIn: boolean;
@@ -20,11 +23,15 @@ type Props = {
 const NONE_BOOL: Record<string, boolean> = {};
 const NONE_COMMENTS: Record<string, Comment[]> = {};
 
-export function PostActions({ postId, shareUrl, title, likeCount, initialLiked, comments, demo, signedIn }: Props) {
+export function PostActions({
+  postId, shareUrl, title, likeCount, initialLiked, repostCount, initialReposted, canRepost, comments, demo, signedIn,
+}: Props) {
   const demoLikes = useDemo("likes", NONE_BOOL);
   const demoSaved = useDemo("saved", NONE_BOOL);
+  const demoReposts = useDemo("reposts", NONE_BOOL);
   const demoComments = useDemo("comments", NONE_COMMENTS);
   const [serverLiked, setServerLiked] = useState(initialLiked);
+  const [serverReposted, setServerReposted] = useState(initialReposted);
   const [extraComments, setExtraComments] = useState<Comment[]>([]);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -35,6 +42,8 @@ export function PostActions({ postId, shareUrl, title, likeCount, initialLiked, 
   const saved = Boolean(demoSaved[postId]);
   const allComments = [...comments, ...(demo ? demoComments[postId] ?? [] : extraComments)];
   const likes = likeCount + (liked && !initialLiked ? 1 : 0) - (!liked && initialLiked ? 1 : 0);
+  const reposted = demo ? Boolean(demoReposts[postId]) : serverReposted;
+  const reposts = repostCount + (reposted && !initialReposted ? 1 : 0) - (!reposted && initialReposted ? 1 : 0);
   const canAct = demo || signedIn;
 
   function like() {
@@ -45,6 +54,16 @@ export function PostActions({ postId, shareUrl, title, likeCount, initialLiked, 
     }
     setServerLiked(!serverLiked);
     start(async () => setServerLiked((await toggleLike(postId)).liked));
+  }
+
+  function repost() {
+    if (demo) {
+      const all = readDemo("reposts", NONE_BOOL);
+      writeDemo("reposts", { ...all, [postId]: !all[postId] });
+      return;
+    }
+    setServerReposted(!serverReposted);
+    start(async () => setServerReposted((await toggleRepost(postId)).reposted));
   }
 
   function save() {
@@ -110,6 +129,17 @@ export function PostActions({ postId, shareUrl, title, likeCount, initialLiked, 
           </svg>
           <span>{allComments.length}</span>
         </button>
+        {canRepost && (canAct ? (
+          <button type="button" onClick={repost} aria-pressed={reposted} aria-label={reposted ? "Annuler la republication" : "Republier"} className={`${btn} ${reposted ? "text-neon" : "text-soft"}`}>
+            <RepostIcon />
+            <span>{reposts.toLocaleString("fr-FR")}</span>
+          </button>
+        ) : (
+          <Link href="/connexion" className={`${btn} text-soft`} aria-label="Se connecter pour republier">
+            <RepostIcon />
+            <span>{reposts.toLocaleString("fr-FR")}</span>
+          </Link>
+        ))}
         <button type="button" onClick={share} aria-label="Partager" className={`${btn} text-soft`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
@@ -166,5 +196,13 @@ export function PostActions({ postId, shareUrl, title, likeCount, initialLiked, 
         </div>
       )}
     </div>
+  );
+}
+
+function RepostIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4" />
+    </svg>
   );
 }

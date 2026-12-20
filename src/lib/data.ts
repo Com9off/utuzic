@@ -1,6 +1,6 @@
 import "server-only";
 import { isDemo } from "./config";
-import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS } from "./demo-data";
+import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS, DEMO_REPOSTS } from "./demo-data";
 import { createSupabaseServer } from "./supabase/server";
 import type { SponsorStats } from "./referral";
 import type {
@@ -10,7 +10,7 @@ import type {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const WORK_FIELDS =
-  "id, kind, title, genre, caption, file_url, created_at, like_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
+  "id, kind, title, genre, caption, file_url, created_at, like_count, repost_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
 const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id";
 
 const CREATOR_SELECT =
@@ -44,6 +44,7 @@ function toWork(w: any): Work {
       .filter((c: any) => c.profile)
       .map((c: any) => ({ role: c.role, handle: c.profile.handle, name: c.profile.display_name })),
     likeCount: w.like_count ?? 0,
+    repostCount: w.repost_count ?? 0,
     comments: (w.comments ?? [])
       .map((c: any): Comment => ({
         id: c.id, body: c.body, createdAt: c.created_at,
@@ -102,6 +103,29 @@ export async function getCreditedPosts(creatorId: string, handle: string): Promi
     .in("id", ids)
     .order("created_at", { ascending: false });
   return (data ?? []).map(toPost);
+}
+
+/** Publications d'autres créateurs que ce créateur a republiées, les plus récentes republications d'abord. */
+export async function getRepostedPosts(creatorId: string, handle: string): Promise<Post[]> {
+  if (isDemo) {
+    const ids = DEMO_REPOSTS[handle] ?? [];
+    return ids.map((id) => DEMO_POSTS.find((p) => p.id === id)).filter((p): p is Post => Boolean(p));
+  }
+  const supabase = await createSupabaseServer();
+  const { data: rows } = await supabase
+    .from("reposts")
+    .select("work_id")
+    .eq("profile_id", creatorId)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  const ids = (rows ?? []).map((r) => r.work_id);
+  if (ids.length === 0) return [];
+  const { data } = await supabase
+    .from("works")
+    .select(`${WORK_FIELDS}, author:profiles!works_creator_id_fkey(${AUTHOR_FIELDS})`)
+    .in("id", ids);
+  const posts = (data ?? []).map(toPost);
+  return ids.map((id) => posts.find((p) => p.id === id)).filter((p): p is Post => Boolean(p));
 }
 
 export async function searchCreators(opts: { q?: string; cat?: string; remote?: boolean }): Promise<Creator[]> {
@@ -259,6 +283,12 @@ export async function getConversation(
 export async function getLikedIds(viewerId: string): Promise<string[]> {
   const supabase = await createSupabaseServer();
   const { data } = await supabase.from("likes").select("work_id").eq("profile_id", viewerId).limit(1000);
+  return (data ?? []).map((r) => r.work_id);
+}
+
+export async function getRepostedIds(viewerId: string): Promise<string[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("reposts").select("work_id").eq("profile_id", viewerId).limit(1000);
   return (data ?? []).map((r) => r.work_id);
 }
 

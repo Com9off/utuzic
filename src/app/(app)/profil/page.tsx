@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { connectPayments, signOut } from "@/app/actions";
 import { BadgeList } from "@/components/BadgeList";
 import { DemoBadges } from "@/components/DemoBadges";
+import { DemoReposts } from "@/components/DemoReposts";
 import { Loading, PageTitle, primaryButton, secondaryButton } from "@/components/ui";
 import { isDemo, isStripeConfigured } from "@/lib/config";
-import { DEMO_CREATORS } from "@/lib/demo-data";
+import { DEMO_CREATORS, DEMO_POSTS } from "@/lib/demo-data";
 import { getBadges, getViewer } from "@/lib/data";
 import { categoryLabel } from "@/lib/types";
 
@@ -29,6 +30,10 @@ async function Me() {
         <Link href="/profil/parrainage" className={secondaryButton}>Programme Parrains</Link>
         <h2 className="font-display text-lg font-bold">Mes badges de dénicheur</h2>
         <DemoBadges creators={DEMO_CREATORS.map((c) => ({ id: c.id, handle: c.handle, displayName: c.displayName }))} />
+        <h2 className="font-display text-lg font-bold">Mes republications</h2>
+        <DemoReposts
+          posts={DEMO_POSTS.map((p) => ({ id: p.id, title: p.title, authorName: p.author.displayName, authorHandle: p.author.handle }))}
+        />
         <p className="text-xs text-mute">Mode démo : les comptes s&apos;activent une fois Supabase branché (voir le README).</p>
       </div>
     );

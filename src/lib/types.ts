@@ -56,6 +56,7 @@ export type Work = {
   createdAt: string;
   credits: Credit[];
   likeCount: number;
+  repostCount: number;
   comments: Comment[];
 };
 

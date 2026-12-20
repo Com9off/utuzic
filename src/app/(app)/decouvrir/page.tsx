@@ -5,7 +5,7 @@ import { PostCard } from "@/components/PostCard";
 import { Logo } from "@/components/Logo";
 import { Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getFeed, getFollowedIds, getLikedIds, getViewer } from "@/lib/data";
+import { getFeed, getFollowedIds, getLikedIds, getRepostedIds, getViewer } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Découvrir" };
 
@@ -36,7 +36,10 @@ export default function DiscoverPage() {
 
 async function Feed() {
   const [posts, viewer] = await Promise.all([getFeed(), getViewer()]);
-  const [followedIds, likedIds] = viewer ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id)]) : [[], []];
+  const [followedIds, likedIds, repostedIds] = viewer
+    ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id), getRepostedIds(viewer.id)])
+    : [[], [], []];
+  const reposted = new Set(repostedIds);
   const followed = new Set(followedIds);
   const liked = new Set(likedIds);
   if (posts.length === 0) {
@@ -45,7 +48,7 @@ async function Feed() {
   return (
     <div className="flex flex-col gap-4">
       {posts.map((p) => (
-        <PostCard key={p.id} post={p} following={followed.has(p.author.id)} liked={liked.has(p.id)} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={p.author.id !== viewer?.id} />
+        <PostCard key={p.id} post={p} following={followed.has(p.author.id)} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={p.author.id !== viewer?.id} />
       ))}
     </div>
   );

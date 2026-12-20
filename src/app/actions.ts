@@ -143,6 +143,25 @@ export async function toggleLike(workId: string): Promise<{ liked: boolean }> {
   return { liked: true };
 }
 
+export async function toggleRepost(workId: string): Promise<{ reposted: boolean }> {
+  const { supabase, user } = await requireProfile();
+  const { data: work } = await supabase.from("works").select("creator_id").eq("id", workId).maybeSingle();
+  if (!work || work.creator_id === user.id) return { reposted: false };
+  const { data: existing } = await supabase
+    .from("reposts")
+    .select("work_id")
+    .eq("work_id", workId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (existing) {
+    await supabase.from("reposts").delete().eq("work_id", workId).eq("profile_id", user.id);
+  } else {
+    await supabase.from("reposts").insert({ work_id: workId, profile_id: user.id });
+  }
+  revalidatePath("/", "layout");
+  return { reposted: !existing };
+}
+
 export async function addComment(workId: string, body: string) {
   const { supabase, profile } = await requireProfile();
   const text = body.trim().slice(0, 500);
