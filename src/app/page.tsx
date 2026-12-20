@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { isDemo } from "@/lib/config";
+import { cleanCode } from "@/lib/referral";
 
-export default function Home() {
+export default function Home(props: PageProps<"/">) {
   const creatorHref = isDemo ? "/decouvrir" : "/connexion?type=creator";
   const discoverHref = isDemo ? "/decouvrir" : "/connexion?type=discoverer";
   return (
@@ -11,6 +13,9 @@ export default function Home() {
         <div className="mb-5">
           <Logo size="lg" rec />
         </div>
+        <Suspense>
+          <Invited searchParams={props.searchParams} />
+        </Suspense>
         <h1 className="font-display text-3xl font-bold leading-tight">Le réseau 100 % musique.</h1>
         <p className="leading-relaxed text-soft">
           Trouve ton beatmaker, ton studio, ton clippeur, partout en France. Ou découvre les pépites avant tout le monde.
@@ -36,5 +41,17 @@ export default function Home() {
         )}
       </div>
     </main>
+  );
+}
+
+/** Bandeau quand on arrive par le lien d'un Parrain (le code est gardé 30 jours). */
+async function Invited({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const sp = await searchParams;
+  const code = cleanCode(typeof sp.parrain === "string" ? sp.parrain : null);
+  if (!code) return null;
+  return (
+    <p className="self-start rounded-full border border-neon/50 bg-purple/15 px-3.5 py-1.5 text-[13px]">
+      Invité par un Parrain UTUZIC · code <span className="font-mono font-bold text-neon">{code}</span>
+    </p>
   );
 }

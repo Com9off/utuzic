@@ -15,6 +15,7 @@ Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios,
 - **Réservation** : choix du jour et du créneau (les créneaux déjà pris sont barrés), nombre d'heures pour les séances studio, à distance ou sur place, frais de service de 12 % payés par le client, paiement Stripe.
 - Côté créateur : modifier son profil, ajouter ses services, accepter, refuser (remboursement) ou terminer une réservation (l'argent est alors versé au créateur).
 - **Mes réservations et achats** : les séances réservées et les instrus achetées, avec téléchargement.
+- **Programme Parrains** (30 pros sur invitation) : code parrain et lien d'invitation, compteur d'inscrits vérifiés, paliers 50 / 200 / 500 / 1 000 et leurs récompenses. Pour nommer un parrain, voir `supabase/migrations/0003_parrains.sql`.
 - **Messagerie** entre membres.
 - Connexion sans mot de passe, par lien envoyé par e-mail.
 - Site installable sur le téléphone comme une appli.
@@ -33,7 +34,7 @@ Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode d
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux). Ils créent les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) et `supabase/migrations/0003_parrains.sql` (programme Parrains). Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.

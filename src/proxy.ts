@@ -1,8 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { REFERRAL_COOKIE, cleanCode } from "@/lib/referral";
 
-/** Rafraîchit la session Supabase à chaque requête (rien à faire en mode démo). */
+/** Garde le code parrain d'un lien d'invitation, et rafraîchit la session Supabase. */
 export async function proxy(request: NextRequest) {
+  const response = await refreshSession(request);
+  const code = cleanCode(request.nextUrl.searchParams.get("parrain"));
+  if (code) {
+    response.cookies.set(REFERRAL_COOKIE, code, { maxAge: 60 * 60 * 24 * 30, path: "/", sameSite: "lax" });
+  }
+  return response;
+}
+
+async function refreshSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   let response = NextResponse.next({ request });

@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isDemo, isStripeConfigured, siteUrl } from "@/lib/config";
 import { getBeat, getService } from "@/lib/data";
 import { feeFor, parisLocalToDate } from "@/lib/money";
+import { REFERRAL_COOKIE, cleanCode } from "@/lib/referral";
 import { stripe } from "@/lib/stripe";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { CATEGORIES, CREDIT_ROLES, isHourly } from "@/lib/types";
@@ -83,10 +85,19 @@ export async function saveProfile(form: FormData) {
   const { data: existing } = await supabase.from("profiles").select("id").eq("id", user.id).maybeSingle();
   const { error } = existing
     ? await supabase.from("profiles").update(values).eq("id", user.id)
-    : await supabase.from("profiles").insert({ id: user.id, ...values });
+    : await supabase.from("profiles").insert({ id: user.id, ...values, referred_by: await sponsorFromCookie(user.id) });
   if (error) fail(back, error.code === "23505" ? "Cet identifiant est déjà pris." : "Enregistrement impossible.");
   revalidatePath("/", "layout");
   redirect("/profil");
+}
+
+/** Parrain venu d'un lien d'invitation (cookie posé par le proxy). */
+async function sponsorFromCookie(userId: string): Promise<string | null> {
+  const code = cleanCode((await cookies()).get(REFERRAL_COOKIE)?.value);
+  if (!code) return null;
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("sponsors").select("profile_id").eq("code", code).maybeSingle();
+  return data && data.profile_id !== userId ? data.profile_id : null;
 }
 
 /* ---------- Suivre / badges ---------- */

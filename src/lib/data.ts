@@ -2,6 +2,7 @@ import "server-only";
 import { isDemo } from "./config";
 import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS } from "./demo-data";
 import { createSupabaseServer } from "./supabase/server";
+import type { SponsorStats } from "./referral";
 import type {
   Badge, Beat, Booking, CategoryKey, Comment, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
 } from "./types";
@@ -315,4 +316,13 @@ export async function getTakenSlots(creatorId: string): Promise<string[]> {
   const supabase = await createSupabaseServer();
   const { data } = await supabase.rpc("taken_slots", { creator: creatorId });
   return (data ?? []).map((r: any) => r.scheduled_at);
+}
+
+/** Statistiques du parrain connecté, ou null s'il ne fait pas partie du programme. */
+export async function getSponsorStats(): Promise<SponsorStats | null> {
+  if (isDemo) return null;
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.rpc("sponsor_stats");
+  const row = Array.isArray(data) ? data[0] : null;
+  return row ? { code: row.code, verified: Number(row.verified), pending: Number(row.pending) } : null;
 }
