@@ -1,0 +1,117 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Avatar } from "@/components/Avatar";
+import { Loading, PageTitle, inputClass } from "@/components/ui";
+import { searchCreators } from "@/lib/data";
+import { euros } from "@/lib/money";
+import { CATEGORIES, categoryLabel } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Rechercher" };
+
+export default function SearchPage(props: PageProps<"/recherche">) {
+  return (
+    <div className="flex flex-col gap-4">
+      <PageTitle>Rechercher</PageTitle>
+      <Suspense fallback={<Loading />}>
+        <Results searchParams={props.searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+function one(v: string | string[] | undefined) {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+async function Results({ searchParams }: { searchParams: PageProps<"/recherche">["searchParams"] }) {
+  const sp = await searchParams;
+  const q = one(sp.q) ?? "";
+  const cat = one(sp.cat) ?? "tous";
+  const remote = one(sp.distance) === "1";
+  const results = await searchCreators({ q, cat, remote });
+
+  const href = (next: { cat?: string; remote?: boolean }) => {
+    const p = new URLSearchParams();
+    if (q) p.set("q", q);
+    const c = next.cat ?? cat;
+    if (c !== "tous") p.set("cat", c);
+    if (next.remote ?? remote) p.set("distance", "1");
+    const s = p.toString();
+    return s ? `/recherche?${s}` : "/recherche";
+  };
+
+  const chips = [{ key: "tous", plural: "Tous" }, ...CATEGORIES];
+
+  return (
+    <>
+      <form action="/recherche" className="flex flex-col gap-1.5">
+        <label htmlFor="q" className="text-xs text-soft">Nom ou ville</label>
+        <div className="flex gap-2">
+          <input id="q" name="q" defaultValue={q} placeholder="ex. Marseille, DLX Beats" className={inputClass} />
+          {cat !== "tous" && <input type="hidden" name="cat" value={cat} />}
+          {remote && <input type="hidden" name="distance" value="1" />}
+          <button type="submit" className="grad-blue rounded-2xl px-4 font-semibold text-white">OK</button>
+        </div>
+      </form>
+
+      <nav aria-label="Catégories" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+        {chips.map((c) => {
+          const active = cat === c.key;
+          return (
+            <Link
+              key={c.key}
+              href={href({ cat: c.key })}
+              aria-current={active ? "true" : undefined}
+              className={`flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-[13px] font-semibold ${
+                active ? "border-purple bg-purple text-white" : "border-line-strong bg-surface text-ink"
+              }`}
+            >
+              {c.plural}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Link
+        href={href({ remote: !remote })}
+        role="switch"
+        aria-checked={remote}
+        className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm"
+      >
+        <span>Seulement les créateurs qui travaillent à distance</span>
+        <span className={`flex h-6.5 w-11 shrink-0 items-center rounded-full p-[3px] ${remote ? "justify-end bg-purple" : "justify-start bg-line-strong"}`}>
+          <span className="size-5 rounded-full bg-ink" />
+        </span>
+      </Link>
+
+      <p className="text-xs text-mute">
+        {results.length} {results.length > 1 ? "créateurs" : "créateur"} partout en France
+      </p>
+
+      <ul className="flex flex-col gap-2.5">
+        {results.map((c) => {
+          const from = c.services[0]?.priceCents;
+          return (
+            <li key={c.id}>
+              <Link href={`/c/${c.handle}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface/85 p-3">
+                <Avatar name={c.displayName} url={c.avatarUrl} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{c.displayName}</span>
+                  <span className="block text-xs text-soft">{categoryLabel(c.category)} · {c.city}</span>
+                  <span className="block text-xs text-neon">
+                    {c.remote ? "À distance possible" : "Sur place"}
+                    {from !== undefined && ` · dès ${euros(from)}`}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {results.length === 0 && (
+        <p className="text-sm text-soft">Personne ne correspond pour l&apos;instant. Essaie une autre catégorie.</p>
+      )}
+    </>
+  );
+}

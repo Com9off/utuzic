@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UTUZIC
 
-## Getting Started
+Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios, clippeurs, graphistes, managers) y montrent leur travail et se font réserver, les découvreurs y dénichent les pépites avant tout le monde.
 
-First, run the development server:
+## Ce que fait la V1
+
+- Accueil avec choix du compte : « Je crée » ou « Je découvre ».
+- **Découvrir** : le fil des dernières publications des pépites (moins de 1 000 abonnés), avec lecteur et bouton Suivre.
+- **Publier avec REC** : filmer un freestyle directement depuis le téléphone, ou ajouter un son, un clip ou une image, et **créditer les collaborateurs** (prod, studio, mix, clip, cover, feat). Chacun à sa place : la publication apparaît aussi dans « Crédité sur » sur le profil du beatmaker, du studio, etc.
+- **Badge « découvert à X abonnés »** : enregistré au moment où l'on suit un créateur.
+- **Rechercher** : par nom ou ville, par catégorie, et filtre « à distance ».
+- **Profil créateur** : présentation, abonnés, services avec tarifs, publications et crédits.
+- **Réservation** : date, à distance ou sur place, frais de service de 12 % payés par le client, paiement Stripe.
+- Côté créateur : modifier son profil, ajouter ses services, accepter, refuser (remboursement) ou terminer une réservation (l'argent est alors versé au créateur).
+- **Messagerie** entre membres.
+- Connexion sans mot de passe, par lien envoyé par e-mail.
+- Site installable sur le téléphone comme une appli.
+
+Pas dans la V1 : lives et battles, abonnement Pro, boosts, appli native sur les stores.
+
+## Lancer le site en local
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode démo** avec des créateurs et des prix d'exemple : tout se visite, les abonnements et badges sont gardés dans le navigateur, aucun paiement n'est fait.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Brancher les vrais comptes (Supabase, gratuit)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`. Il crée les tables, les règles d'accès et le stockage des fichiers.
+3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
+4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
+5. Relance `npm run dev`.
 
-## Learn More
+## Brancher les paiements (Stripe)
 
-To learn more about Next.js, take a look at the following resources:
+Stripe ne coûte rien tant qu'il n'y a pas de paiement (commission par transaction seulement).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Crée un compte Stripe et active **Connect** (comptes Express).
+2. Mets `STRIPE_SECRET_KEY` dans `.env.local` (clé de test d'abord).
+3. Crée un webhook vers `https://ton-site/api/stripe/webhook` avec l'événement `checkout.session.completed`, et mets son secret dans `STRIPE_WEBHOOK_SECRET`. En local : `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Parcours d'argent : le client paie prestation + 12 % sur le compte UTUZIC. Quand le créateur marque la prestation terminée, la part du créateur lui est virée sur son compte Stripe ; les 12 % restent à UTUZIC. S'il refuse, le client est remboursé.
 
-## Deploy on Vercel
+Sans Stripe configuré, les réservations sont enregistrées comme simples demandes, sans paiement.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Mettre en ligne
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Le plus simple : [Vercel](https://vercel.com), en important ce dépôt et en recopiant les variables de `.env.local`. L'offre gratuite suffit pour tester ; elle est réservée aux projets non commerciaux, donc passer à l'offre Pro (environ 20 $/mois) au lancement public.
+
+## Organisation du code
+
+- `src/app` : les pages (Next.js, App Router). `src/app/(app)` contient les écrans avec la barre de navigation.
+- `src/app/actions.ts` : toutes les actions (connexion, suivre, réserver, messages, paiements).
+- `src/lib/data.ts` : lecture des données, depuis Supabase ou les données de démo.
+- `src/lib/demo-data.ts` : créateurs d'exemple.
+- `supabase/migrations` : schéma de la base.
+- DA : noir nuit, pourpre néon, dégradés bleu et rouge, logo REC (couleurs dans `src/app/globals.css`).

@@ -1,0 +1,248 @@
+import "server-only";
+import { isDemo } from "./config";
+import { DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS } from "./demo-data";
+import { createSupabaseServer } from "./supabase/server";
+import type {
+  Badge, Booking, CategoryKey, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
+} from "./types";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const WORK_FIELDS = "id, kind, title, genre, caption, file_url, created_at, credits(role, profile:profiles(handle, display_name))";
+const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id";
+
+const CREATOR_SELECT =
+  "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, services(id, creator_id, title, price_cents, unit, remote_ok), works(" + WORK_FIELDS + ")";
+
+function toService(s: any): Service {
+  return { id: s.id, creatorId: s.creator_id, title: s.title, priceCents: s.price_cents, unit: s.unit, remoteOk: s.remote_ok };
+}
+
+function toCreator(row: any): Creator {
+  return {
+    id: row.id,
+    handle: row.handle,
+    displayName: row.display_name,
+    category: row.category,
+    city: row.city,
+    bio: row.bio,
+    remote: row.remote,
+    avatarUrl: row.avatar_url,
+    followersCount: row.followers_count,
+    hasPayments: Boolean(row.stripe_account_id),
+    services: (row.services ?? []).map(toService).sort((a: Service, b: Service) => a.priceCents - b.priceCents),
+    works: (row.works ?? []).map(toWork).sort((a: Work, b: Work) => (a.createdAt < b.createdAt ? 1 : -1)),
+  };
+}
+
+function toWork(w: any): Work {
+  return {
+    id: w.id, kind: w.kind, title: w.title, genre: w.genre, caption: w.caption, fileUrl: w.file_url, createdAt: w.created_at,
+    credits: (w.credits ?? [])
+      .filter((c: any) => c.profile)
+      .map((c: any) => ({ role: c.role, handle: c.profile.handle, name: c.profile.display_name })),
+  };
+}
+
+function toPost(w: any): Post {
+  const { services: _s, works: _w, ...author } = toCreator({ ...w.author, services: [], works: [] });
+  return { ...toWork(w), author };
+}
+
+/** L'utilisateur connecté et son profil, ou null. */
+export async function getViewer(): Promise<Viewer | null> {
+  if (isDemo) return null;
+  const supabase = await createSupabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: p } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    profile: p
+      ? {
+          handle: p.handle, displayName: p.display_name, accountType: p.account_type, category: p.category,
+          city: p.city, bio: p.bio, remote: p.remote, stripeAccountId: p.stripe_account_id,
+        }
+      : null,
+  };
+}
+
+/** Fil : les dernières publications des pépites (moins de 1 000 abonnés). */
+export async function getFeed(): Promise<Post[]> {
+  if (isDemo) return DEMO_POSTS.filter((p) => p.author.followersCount < 1000);
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("works")
+    .select(`${WORK_FIELDS}, author:profiles!works_creator_id_fkey(${AUTHOR_FIELDS})`)
+    .order("created_at", { ascending: false })
+    .limit(60);
+  return (data ?? []).map(toPost).filter((p) => p.author.followersCount < 1000).slice(0, 30);
+}
+
+/** Publications d'autres créateurs où ce créateur est crédité. */
+export async function getCreditedPosts(creatorId: string, handle: string): Promise<Post[]> {
+  if (isDemo) return DEMO_POSTS.filter((p) => p.credits.some((c) => c.handle === handle));
+  const supabase = await createSupabaseServer();
+  const { data: rows } = await supabase.from("credits").select("work_id").eq("profile_id", creatorId).limit(50);
+  const ids = [...new Set((rows ?? []).map((r) => r.work_id))];
+  if (ids.length === 0) return [];
+  const { data } = await supabase
+    .from("works")
+    .select(`${WORK_FIELDS}, author:profiles!works_creator_id_fkey(${AUTHOR_FIELDS})`)
+    .in("id", ids)
+    .order("created_at", { ascending: false });
+  return (data ?? []).map(toPost);
+}
+
+export async function searchCreators(opts: { q?: string; cat?: string; remote?: boolean }): Promise<Creator[]> {
+  const q = (opts.q ?? "").trim().toLowerCase();
+  const cat = opts.cat && opts.cat !== "tous" ? (opts.cat as CategoryKey) : null;
+  if (isDemo) {
+    return DEMO_CREATORS.filter(
+      (c) =>
+        (!cat || c.category === cat) &&
+        (!opts.remote || c.remote) &&
+        (!q || `${c.displayName} ${c.city}`.toLowerCase().includes(q)),
+    );
+  }
+  const supabase = await createSupabaseServer();
+  let query = supabase.from("profiles").select(CREATOR_SELECT).eq("account_type", "creator");
+  if (cat) query = query.eq("category", cat);
+  if (opts.remote) query = query.eq("remote", true);
+  if (q) {
+    const safe = q.replace(/[%,()]/g, " ");
+    query = query.or(`display_name.ilike.%${safe}%,city.ilike.%${safe}%`);
+  }
+  const { data } = await query.order("followers_count", { ascending: false }).limit(50);
+  return (data ?? []).map(toCreator);
+}
+
+export async function getCreator(handle: string): Promise<Creator | null> {
+  if (isDemo) return DEMO_CREATORS.find((c) => c.handle === handle) ?? null;
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("profiles")
+    .select(CREATOR_SELECT)
+    .eq("handle", handle)
+    .eq("account_type", "creator")
+    .maybeSingle();
+  return data ? toCreator(data) : null;
+}
+
+export async function getService(id: string): Promise<{ service: Service; creator: Creator } | null> {
+  if (isDemo) {
+    for (const c of DEMO_CREATORS) {
+      const s = c.services.find((x) => x.id === id);
+      if (s) return { service: s, creator: c };
+    }
+    return null;
+  }
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("services").select("*").eq("id", id).maybeSingle();
+  if (!data) return null;
+  const { data: c } = await supabase.from("profiles").select(CREATOR_SELECT).eq("id", data.creator_id).maybeSingle();
+  if (!c) return null;
+  return { service: toService(data), creator: toCreator(c) };
+}
+
+export async function isFollowing(viewerId: string, creatorId: string) {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("follows")
+    .select("creator_id")
+    .eq("follower_id", viewerId)
+    .eq("creator_id", creatorId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+export async function getFollowedIds(viewerId: string): Promise<string[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("follows").select("creator_id").eq("follower_id", viewerId);
+  return (data ?? []).map((r) => r.creator_id);
+}
+
+export async function getBadges(viewerId: string): Promise<Badge[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("follows")
+    .select("followers_at_follow, created_at, creator:profiles!follows_creator_id_fkey(handle, display_name)")
+    .eq("follower_id", viewerId)
+    .order("followers_at_follow", { ascending: true });
+  return (data ?? []).map((r: any) => ({
+    creatorHandle: r.creator.handle,
+    creatorName: r.creator.display_name,
+    followersAtFollow: r.followers_at_follow,
+    followedAt: r.created_at,
+  }));
+}
+
+export async function getBookings(viewerId: string): Promise<Booking[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("bookings")
+    .select(
+      "*, client:profiles!bookings_client_id_fkey(handle, display_name), creator:profiles!bookings_creator_id_fkey(handle, display_name)",
+    )
+    .or(`client_id.eq.${viewerId},creator_id.eq.${viewerId}`)
+    .neq("status", "pending_payment")
+    .order("scheduled_at", { ascending: true });
+  return (data ?? []).map((b: any) => {
+    const role = b.creator_id === viewerId ? "creator" : "client";
+    const other = role === "creator" ? b.client : b.creator;
+    return {
+      id: b.id, status: b.status, serviceTitle: b.service_title, otherName: other.display_name, otherHandle: other.handle,
+      scheduledAt: b.scheduled_at, mode: b.mode, priceCents: b.price_cents, feeCents: b.fee_cents, role,
+    };
+  });
+}
+
+export async function getConversations(viewerId: string | null): Promise<ConversationSummary[]> {
+  if (isDemo || !viewerId) return isDemo ? DEMO_CONVERSATIONS : [];
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("conversations")
+    .select(
+      "id, user_a, user_b, last_message_at, a:profiles!conversations_user_a_fkey(handle, display_name), b:profiles!conversations_user_b_fkey(handle, display_name), messages(body, created_at)",
+    )
+    .order("last_message_at", { ascending: false })
+    .order("created_at", { referencedTable: "messages", ascending: false })
+    .limit(1, { referencedTable: "messages" });
+  return (data ?? []).map((c: any) => {
+    const other = c.user_a === viewerId ? c.b : c.a;
+    return {
+      id: c.id, otherName: other.display_name, otherHandle: other.handle,
+      lastMessage: c.messages?.[0]?.body ?? "Nouvelle conversation", lastAt: c.last_message_at,
+    };
+  });
+}
+
+export async function getConversation(
+  id: string,
+  viewerId: string | null,
+): Promise<{ summary: ConversationSummary; messages: Message[] } | null> {
+  if (isDemo) {
+    const summary = DEMO_CONVERSATIONS.find((c) => c.id === id);
+    return summary ? { summary, messages: DEMO_MESSAGES[id] ?? [] } : null;
+  }
+  if (!viewerId) return null;
+  const supabase = await createSupabaseServer();
+  const { data: c } = await supabase
+    .from("conversations")
+    .select("id, user_a, user_b, last_message_at, a:profiles!conversations_user_a_fkey(handle, display_name), b:profiles!conversations_user_b_fkey(handle, display_name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!c) return null;
+  const { data: msgs } = await supabase
+    .from("messages")
+    .select("id, sender_id, body, created_at")
+    .eq("conversation_id", id)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  const other: any = c.user_a === viewerId ? c.b : c.a;
+  return {
+    summary: { id: c.id, otherName: other.display_name, otherHandle: other.handle, lastMessage: "", lastAt: c.last_message_at },
+    messages: (msgs ?? []).map((m) => ({ id: m.id, mine: m.sender_id === viewerId, body: m.body, createdAt: m.created_at })),
+  };
+}
