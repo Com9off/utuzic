@@ -11,9 +11,11 @@ type Props = {
   initialFollowing: boolean;
   demo: boolean;
   wide?: boolean;
+  /** Petit bouton à côté d'un nom, dans le fil. */
+  compact?: boolean;
 };
 
-export function FollowButton({ creatorId, creatorName, followersCount, initialFollowing, demo, wide }: Props) {
+export function FollowButton({ creatorId, creatorName, followersCount, initialFollowing, demo, wide, compact }: Props) {
   const [serverFollowing, setFollowing] = useState(initialFollowing);
   const demoFollows = useDemoFollows();
   const following = demo ? Boolean(demoFollows[creatorId]) : serverFollowing;
@@ -54,7 +56,7 @@ export function FollowButton({ creatorId, creatorName, followersCount, initialFo
         onClick={onClick}
         disabled={pending}
         aria-pressed={following}
-        className={`min-h-9 rounded-full px-4 text-[13px] font-semibold ${wide ? "min-h-11 w-full rounded-2xl" : ""} ${
+        className={`min-h-9 shrink-0 rounded-full text-[13px] font-semibold ${compact ? "px-3" : "px-4"} ${wide ? "min-h-11 w-full rounded-2xl" : ""} ${
           following ? "border border-line-strong text-ink" : "bg-purple text-white"
         }`}
       >

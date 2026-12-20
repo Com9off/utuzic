@@ -37,8 +37,8 @@ export function InviteShare({ code }: { code: string }) {
       </p>
       <div className="grid grid-cols-2 gap-2.5">
         <button type="button" onClick={share} className={primaryButton}>Partager</button>
-        <button type="button" onClick={copy} className={secondaryButton} aria-live="polite">
-          {copied ? "Lien copié" : "Copier le lien"}
+        <button type="button" onClick={copy} className={`${secondaryButton} whitespace-nowrap px-2 text-sm`} aria-live="polite">
+          {copied ? "Copié" : "Copier le lien"}
         </button>
       </div>
     </div>

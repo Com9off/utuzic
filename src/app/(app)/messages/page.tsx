@@ -45,7 +45,7 @@ async function List() {
                 <span className="font-semibold">{c.otherName}</span>
                 <span className="text-xs text-mute">{shortDate(c.lastAt)}</span>
               </span>
-              <span className="block truncate text-[13px] text-soft">{c.lastMessage}</span>
+              <span className="line-clamp-2 block text-[13px] text-soft">{c.lastMessage}</span>
             </span>
           </Link>
         </li>

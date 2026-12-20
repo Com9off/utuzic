@@ -10,7 +10,7 @@ export function euros(cents: number) {
     (cents / 100).toLocaleString("fr-FR", {
       minimumFractionDigits: hasCents ? 2 : 0,
       maximumFractionDigits: 2,
-    }) + " €"
+    }).replace(/\s/g, "\u202f") + "\u00a0€"
   );
 }
 

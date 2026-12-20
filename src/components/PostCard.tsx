@@ -26,22 +26,24 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
   return (
     <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-gradient-to-b from-surface-2/90 to-surface/85 p-4 shadow-[0_10px_40px_-20px_rgba(155,48,255,0.45)]">
       {showAuthor && (
-        <div className="flex items-center gap-3">
-          <Link href={`/c/${a.handle}`} aria-label={`Profil de ${a.displayName}`}>
-            <Avatar name={a.displayName} url={a.avatarUrl} />
+        <div className="flex items-start gap-3">
+          <Link href={`/c/${a.handle}`} aria-label={`Profil de ${a.displayName}`} className="shrink-0">
+            <Avatar name={a.displayName} url={a.avatarUrl} size={44} />
           </Link>
           <div className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5">
-              <Link href={`/c/${a.handle}`} className="truncate font-semibold">{a.displayName}</Link>
-              <ProBadge pro={a.isPro} className="shrink-0" />
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <Link href={`/c/${a.handle}`} className="break-words font-semibold leading-tight">{a.displayName}</Link>
+              <ProBadge pro={a.isPro} />
             </span>
-            <p className="truncate text-xs text-soft">
-              {categoryLabel(a.category)} · {a.city} · {followers(a.followersCount)}
+            <p className="mt-0.5 text-xs leading-snug text-soft">
+              {categoryLabel(a.category)} · {a.city}
             </p>
-            <p className="text-[11px] text-mute"><TimeAgo iso={post.createdAt} /></p>
+            <p className="text-[11px] leading-snug text-mute">
+              {followers(a.followersCount)} · <TimeAgo iso={post.createdAt} />
+            </p>
           </div>
           {showFollow && (
-            <FollowButton creatorId={a.id} creatorName={a.displayName} followersCount={a.followersCount} initialFollowing={following} demo={demo} />
+            <FollowButton compact creatorId={a.id} creatorName={a.displayName} followersCount={a.followersCount} initialFollowing={following} demo={demo} />
           )}
         </div>
       )}

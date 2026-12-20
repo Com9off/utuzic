@@ -60,7 +60,7 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
   return (
     <form action={publishPost} onSubmit={() => setPending(true)} className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="grad-red relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl text-center font-semibold text-white">
+        <div className="grad-red relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl px-2 text-center text-sm font-semibold leading-snug text-white">
           <button type="button" onClick={() => setRecording(true)} className="absolute inset-0 rounded-3xl" aria-label="REC, filmer (3 minutes maximum)" />
           <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full border-2 border-white">
             <span className="rec-dot size-4 rounded-full bg-white" />
@@ -69,11 +69,12 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
           <span className="text-[11px] font-normal">3 min max</span>
           <input ref={recInput} type="file" name="file" accept="video/*" capture="user" onChange={onFile} className="sr-only" tabIndex={-1} aria-hidden="true" />
         </div>
-        <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-line-strong bg-surface text-center font-semibold">
+        <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-line-strong bg-surface px-2 text-center text-sm font-semibold leading-snug">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-neon" aria-hidden="true">
             <path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />
           </svg>
-          Ajouter un son, une vidéo ou une image
+          Ajouter un fichier
+          <span className="-mt-1 text-[11px] font-normal text-mute">son, vidéo ou image</span>
           <input ref={fileInput} type="file" name="file" accept="audio/*,video/*,image/*" onChange={onFile} className="sr-only" />
         </label>
       </div>
@@ -106,13 +107,13 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
         {rows.map((id, i) => (
           <div key={id} className="flex gap-2">
             <label className="sr-only" htmlFor={`role-${id}`}>Rôle {i + 1}</label>
-            <select id={`role-${id}`} name="credit_role" defaultValue="prod" className={`${inputClass} w-[42%]`}>
+            <select id={`role-${id}`} name="credit_role" defaultValue="prod" className={`${inputClass.replace("w-full ", "")} w-[40%] shrink-0 px-3`}>
               {CREDIT_ROLES.map((r) => (
                 <option key={r.key} value={r.key}>{r.label}</option>
               ))}
             </select>
             <label className="sr-only" htmlFor={`handle-${id}`}>Identifiant du créateur {i + 1}</label>
-            <input id={`handle-${id}`} name="credit_handle" list="creators" placeholder="@identifiant" autoComplete="off" className={inputClass} />
+            <input id={`handle-${id}`} name="credit_handle" list="creators" placeholder="@pseudo" autoComplete="off" className={`${inputClass} min-w-0 px-3`} />
           </div>
         ))}
         {rows.length < 8 && (
@@ -128,7 +129,7 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
       </fieldset>
 
       <button type="submit" disabled={pending || demo} className={primaryButton}>
-        {demo ? "Publication désactivée en démo" : pending ? "Envoi en cours…" : "Publier"}
+        {demo ? "Envoi désactivé en démo" : pending ? "Envoi en cours…" : "Publier"}
       </button>
     </form>
   );

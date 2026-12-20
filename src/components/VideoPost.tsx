@@ -63,7 +63,7 @@ export function VideoPost({ src, title, caption, author }: Props) {
 
       <span className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 font-mono text-[11px] text-white backdrop-blur">
         <span aria-hidden="true" className={`size-2 rounded-full bg-rec ${playing ? "rec-dot" : ""}`} /> REC
-        <span className="text-white/70">{clock(playing || time ? duration - time : duration)}</span>
+        {duration > 0 && <span className="text-white/70">{clock(playing || time ? duration - time : duration)}</span>}
       </span>
 
       {!playing && (

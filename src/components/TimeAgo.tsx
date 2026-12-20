@@ -8,5 +8,5 @@ const noop = () => () => {};
 /** L'âge d'une publication, calculé dans le navigateur (la page serveur reste en cache). */
 export function TimeAgo({ iso }: { iso: string }) {
   const label = useSyncExternalStore(noop, () => timeAgo(iso), () => "");
-  return <time dateTime={iso}>{label}</time>;
+  return <time dateTime={iso} className="whitespace-nowrap">{label}</time>;
 }
