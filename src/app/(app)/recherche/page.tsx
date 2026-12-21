@@ -16,6 +16,13 @@ export default function SearchPage(props: PageProps<"/recherche">) {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle>Rechercher</PageTitle>
+      <Link href="/mieux-notes" className="flex items-center justify-between gap-3 rounded-2xl border border-neon/50 bg-purple/15 px-4 py-3">
+        <span className="min-w-0">
+          <span className="block font-semibold">⭐ Les pros les mieux notés</span>
+          <span className="block text-xs text-soft">Beatmakers, studios, clippeurs, graphistes, managers</span>
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-neon">›</span>
+      </Link>
       <Suspense fallback={<Loading />}>
         <Results searchParams={props.searchParams} />
       </Suspense>

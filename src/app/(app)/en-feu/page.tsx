@@ -7,7 +7,6 @@ import { BackLink, Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getFollowedIds, getLikedIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
 import { asStyle } from "@/lib/styles";
-import { CATEGORIES, type CategoryKey } from "@/lib/types";
 
 export const metadata: Metadata = { title: "En feu" };
 
@@ -18,7 +17,7 @@ export default function HotPage(props: PageProps<"/en-feu">) {
       <div>
         <h1 className="font-display text-[26px] font-bold">🔥 En feu</h1>
         <p className="mt-1 text-[13px] leading-relaxed text-soft">
-          Les publications des 7 derniers jours qui font le plus réagir par rapport à leurs lectures. Un freestyle
+          Les artistes dont les publications des 7 derniers jours font le plus réagir par rapport à leurs lectures. Un freestyle
           qui pète chez un petit compte passe devant un gros compte qui stagne.
         </p>
       </div>
@@ -31,7 +30,6 @@ export default function HotPage(props: PageProps<"/en-feu">) {
 
 async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searchParams"] }) {
   const sp = await searchParams;
-  const cat = typeof sp.cat === "string" && CATEGORIES.some((c) => c.key === sp.cat) ? (sp.cat as CategoryKey) : null;
   const ville = typeof sp.ville === "string" ? sp.ville : null;
   const style = asStyle(sp.style);
   const [ranked, viewer] = await Promise.all([getTrending(), getViewer()]);
@@ -42,15 +40,13 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
   const liked = new Set(likedIds);
   const reposted = new Set(repostedIds);
 
-  // Classement par métier et par ville : on garde le rang général pour la pastille.
+  // Classement par style et par ville : on garde le rang général pour la pastille.
   const cities = [...new Set(ranked.map((t) => t.post.author.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
-  const shown = ranked.filter((t) => (!cat || t.post.author.category === cat) && (!ville || t.post.author.city === ville) && (!style || t.post.genre === style));
-  const href = (next: { cat?: string | null; ville?: string | null; style?: string | null }) => {
+  const shown = ranked.filter((t) => (!ville || t.post.author.city === ville) && (!style || t.post.genre === style));
+  const href = (next: { ville?: string | null; style?: string | null }) => {
     const p = new URLSearchParams();
-    const c = next.cat === undefined ? cat : next.cat;
     const v = next.ville === undefined ? ville : next.ville;
     const st = next.style === undefined ? style : next.style;
-    if (c) p.set("cat", c);
     if (v) p.set("ville", v);
     if (st) p.set("style", st);
     const s = p.toString();
@@ -63,14 +59,6 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
 
   return (
     <>
-      <nav aria-label="Métiers" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
-        <Link href={href({ cat: null })} aria-current={!cat ? "true" : undefined} className={chip(!cat)}>Tous</Link>
-        {CATEGORIES.map((c) => (
-          <Link key={c.key} href={href({ cat: c.key })} aria-current={cat === c.key ? "true" : undefined} className={chip(cat === c.key)}>
-            {c.plural}
-          </Link>
-        ))}
-      </nav>
       <StyleChips active={style} href={(s) => href({ style: s })} />
       <nav aria-label="Villes" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
         <Link href={href({ ville: null })} aria-current={!ville ? "true" : undefined} className={chip(!ville)}>Toute la France</Link>

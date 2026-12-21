@@ -4,6 +4,7 @@ import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POST
 import { createSupabaseServer } from "./supabase/server";
 import type { SponsorStats } from "./referral";
 import { rankTrending, WINDOW_DAYS, type Trending } from "./trending";
+import { rankPros } from "./top-pros";
 import type {
   Badge, Beat, Booking, CategoryKey, Comment, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
 } from "./types";
@@ -91,6 +92,12 @@ export async function getFeed(): Promise<Post[]> {
     .order("created_at", { ascending: false })
     .limit(60);
   return (data ?? []).map(toPost).filter((p) => p.author.followersCount < 1000).slice(0, 30);
+}
+
+/** Les pros les mieux notés, par métier. Hors démo, les avis arrivent avec les vraies réservations. */
+export async function getTopPros() {
+  if (isDemo) return rankPros(DEMO_CREATORS);
+  return rankPros([]);
 }
 
 /** Classement « En feu » : les publications des 7 derniers jours qui cartonnent, tous comptes confondus. */

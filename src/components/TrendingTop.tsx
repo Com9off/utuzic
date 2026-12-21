@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { compact } from "@/lib/money";
 import { pepiteOfWeek, reactions, type Trending } from "@/lib/trending";
-import { categoryLabel } from "@/lib/types";
 import { Avatar } from "./Avatar";
 
 /** En haut de Découvrir : la pépite n°1 de la semaine et le top « En feu », tous comptes confondus. */
@@ -14,7 +13,7 @@ export function TrendingTop({ ranked }: { ranked: Trending[] }) {
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 id="en-feu" className="font-display text-lg font-bold">🔥 En feu cette semaine</h2>
-          <p className="text-xs leading-snug text-soft">Ce qui cartonne, petit ou gros compte.</p>
+          <p className="text-xs leading-snug text-soft">Les artistes qui cartonnent, petit ou gros compte.</p>
         </div>
         <Link href="/en-feu" className="shrink-0 text-[13px] font-semibold text-neon">Tout voir</Link>
       </div>
@@ -47,7 +46,7 @@ export function TrendingTop({ ranked }: { ranked: Trending[] }) {
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 break-words text-sm font-semibold leading-snug">{t.post.title}</span>
                 <span className="block break-words text-xs text-soft">
-                  {t.post.author.displayName} · {categoryLabel(t.post.author.category)}
+                  {t.post.author.displayName} · {t.post.author.city}
                 </span>
               </span>
               <span className="shrink-0 text-right text-[11px] leading-tight text-mute">

@@ -1,7 +1,8 @@
 import type { Post } from "./types";
 
 /**
- * Classement « En feu » : ce qui cartonne en ce moment, quel que soit le nombre d'abonnés.
+ * Classement « En feu » : ce qui cartonne en ce moment chez les ARTISTES, quel que soit leur nombre
+ * d'abonnés (choix de Clement). Les pros ont leur propre classement, par note : « Les mieux notés ».
  *
  * - Seules les publications des 7 derniers jours comptent.
  * - Réactions pondérées : j'aime ×1, commentaire ×2, republication ×3 (plus c'est engageant, plus ça pèse).
@@ -29,6 +30,7 @@ export type Trending = { post: Post; score: number; rank: number };
 
 export function rankTrending(posts: Post[], now: number): Trending[] {
   return posts
+    .filter((post) => post.author.category === "artiste")
     .map((post) => ({ post, score: heatScore(post, now) }))
     .filter((t) => t.score > 0 && reactions(t.post) >= MIN_REACTIONS)
     .sort((a, b) => b.score - a.score)
