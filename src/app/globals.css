@@ -2,14 +2,14 @@
 
 @theme {
   --color-night: #07060b;
-  --color-surface: #14111f;
-  --color-surface-2: #1c1830;
-  --color-line: #2a2440;
-  --color-line-strong: #4a4266;
-  --color-ink: #f4f4f0;
-  --color-soft: #bab5cc;
-  --color-mute: #9a95ad;
-  --color-neon: #c77dff;
+  --color-surface: #191526;
+  --color-surface-2: #231e37;
+  --color-line: #352e4d;
+  --color-line-strong: #574e76;
+  --color-ink: #f6f5f2;
+  --color-soft: #cfcadf;
+  --color-mute: #a9a4bd;
+  --color-neon: #cf8dff;
   --color-purple: #9b30ff;
   --color-electric: #3d5afe;
   --color-blood: #e0164f;
@@ -20,9 +20,60 @@
   --font-mono: var(--font-mono-rec), ui-monospace, monospace;
 }
 
+/* Thèmes : sombre (par défaut) ou clair, au choix dans le profil, sinon celui du téléphone.
+   Le fil vidéo plein écran reste toujours sombre (classe .theme-dark), comme sur TikTok. */
+:root {
+  --glow-1: rgba(155, 48, 255, 0.35);
+  --glow-2: rgba(61, 90, 254, 0.25);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --color-night: #f5f3fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0ecf8;
+  --color-line: #e2dcee;
+  --color-line-strong: #c6bcdb;
+  --color-ink: #14111d;
+  --color-soft: #4a4560;
+  --color-mute: #68627e;
+  --color-neon: #7a1fd1;
+  --glow-1: rgba(155, 48, 255, 0.12);
+  --glow-2: rgba(61, 90, 254, 0.08);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+  --color-night: #f5f3fa;
+    --color-surface: #ffffff;
+    --color-surface-2: #f0ecf8;
+    --color-line: #e2dcee;
+    --color-line-strong: #c6bcdb;
+    --color-ink: #14111d;
+    --color-soft: #4a4560;
+    --color-mute: #68627e;
+    --color-neon: #7a1fd1;
+    --glow-1: rgba(155, 48, 255, 0.12);
+    --glow-2: rgba(61, 90, 254, 0.08);
+    color-scheme: light;
+  }
+}
+.theme-dark {
+  --color-night: #07060b;
+  --color-surface: #191526;
+  --color-surface-2: #231e37;
+  --color-line: #352e4d;
+  --color-line-strong: #574e76;
+  --color-ink: #f6f5f2;
+  --color-soft: #cfcadf;
+  --color-mute: #a9a4bd;
+  --color-neon: #cf8dff;
+  --glow-1: rgba(155, 48, 255, 0.35);
+  --glow-2: rgba(61, 90, 254, 0.25);
+  color-scheme: dark;
+}
+
 html {
   background: var(--color-night);
-  color-scheme: dark;
 }
 
 body {
@@ -33,8 +84,8 @@ body {
   overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
   background:
-    radial-gradient(110% 45% at 100% 0%, rgba(155, 48, 255, 0.35), transparent 65%),
-    radial-gradient(90% 40% at 0% 100%, rgba(61, 90, 254, 0.25), transparent 65%),
+    radial-gradient(110% 45% at 100% 0%, var(--glow-1), transparent 65%),
+    radial-gradient(90% 40% at 0% 100%, var(--glow-2), transparent 65%),
     var(--color-night);
   background-attachment: fixed;
   color: var(--color-ink);

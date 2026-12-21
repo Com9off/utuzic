@@ -12,6 +12,7 @@ import { LegalLinks } from "@/components/LegalLinks";
 import { PostTile } from "@/components/PostTile";
 import { ProBadge } from "@/components/ProBadge";
 import { ShareProfile } from "@/components/ShareProfile";
+import { ThemePicker } from "@/components/ThemePicker";
 import { Loading, PageTitle, primaryButton, secondaryButton } from "@/components/ui";
 import { isDemo, isStripeConfigured } from "@/lib/config";
 import { DEMO_CREATORS, DEMO_POSTS } from "@/lib/demo-data";
@@ -301,6 +302,7 @@ function ProfileView({
         {me.isAdmin && <MenuLink href="/admin/signalements" icon="🛡️" label="Modération" />}
         <MenuLink href="/notifications" icon="🔔" label="Notifications" />
       </nav>
+      <ThemePicker />
       {footer}
     </>
   );

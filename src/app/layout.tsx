@@ -16,11 +16,23 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "UTUZIC", statusBarStyle: "black-translucent" },
 };
 
-export const viewport: Viewport = { themeColor: "#07060b", viewportFit: "cover" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f3fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#07060b" },
+  ],
+  viewportFit: "cover",
+};
+
+/** Applique le thème choisi (clair / sombre) avant l'affichage, pour éviter un flash. */
+const THEME_SCRIPT = `try{var t=localStorage.getItem("utuzic-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${inter.variable} ${grotesk.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="fr" suppressHydrationWarning className={`${inter.variable} ${grotesk.variable} ${mono.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full font-sans">
         <MediaUnlock />
         {children}

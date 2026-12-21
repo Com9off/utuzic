@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigation principale"
-      className={`fixed inset-x-0 bottom-0 z-20 border-t ${pathname === "/accueil" ? "border-white/10 bg-black" : "border-line bg-night/90 backdrop-blur"}`}
+      className={`fixed inset-x-0 bottom-0 z-20 border-t ${pathname === "/accueil" ? "theme-dark border-white/10 bg-black" : "border-line bg-night/90 backdrop-blur"}`}
     >
       <ul className="mx-auto grid max-w-md grid-cols-5 pb-[env(safe-area-inset-bottom)]">
         {ITEMS.map((item) => {
@@ -31,7 +31,7 @@ export function BottomNav() {
                   href={item.href}
                   aria-label="Publier (REC)"
                   aria-current={active ? "page" : undefined}
-                  className="flex size-13 items-center justify-center rounded-full border-2 border-white/80 bg-night"
+                  className="flex size-13 items-center justify-center rounded-full border-2 border-ink/80 bg-night"
                 >
                   <span aria-hidden="true" className="rec-dot size-6 rounded-full bg-rec" />
                 </Link>

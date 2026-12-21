@@ -52,7 +52,7 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
   }
 
   return (
-    <div className="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-black">
+    <div className="theme-dark fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 bg-black text-ink">
       <nav aria-label="Fils" className="absolute inset-x-0 top-0 z-20 flex justify-center gap-5 bg-gradient-to-b from-black/70 to-transparent px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))]">
         {TABS.map((t) => (
           <button
