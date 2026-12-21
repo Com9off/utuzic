@@ -6,8 +6,8 @@ import { isDemo } from "@/lib/config";
 import { cleanCode } from "@/lib/referral";
 
 export default function Home(props: PageProps<"/">) {
-  const creatorHref = isDemo ? "/decouvrir" : "/connexion?type=creator";
-  const discoverHref = isDemo ? "/decouvrir" : "/connexion?type=discoverer";
+  const creatorHref = isDemo ? "/accueil" : "/connexion?type=creator";
+  const discoverHref = isDemo ? "/accueil" : "/connexion?type=discoverer";
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-md flex-col justify-between px-6 pb-10 pt-18">
       <div className="flex flex-col gap-4">

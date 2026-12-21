@@ -171,3 +171,12 @@ export type ConversationSummary = {
 };
 
 export type Message = { id: string; mine: boolean; body: string; createdAt: string };
+
+export type Notification = {
+  id: string;
+  kind: "follow" | "like" | "comment" | "credit" | "booking";
+  who: { handle: string | null; name: string; avatarUrl?: string | null };
+  text: string;
+  href: string;
+  at: string;
+};

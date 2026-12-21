@@ -1,4 +1,4 @@
-import type { Beat, Comment, Review, ConversationSummary, Creator, CreditRole, Message, Post } from "./types";
+import type { Beat, Comment, Review, ConversationSummary, Creator, CreditRole, Message, Notification, Post } from "./types";
 
 /**
  * Données d'exemple affichées tant que Supabase n'est pas branché.
@@ -336,6 +336,19 @@ export const DEMO_BEATS: Beat[] = [
   beat("b-velours", "beatsbymilo", "Velours", "R&B", 88, "La bémol majeur", "beat-velours.mp3", 1500, 8000, "2026-12-12T18:00:00+01:00"),
   beat("b-soleil", "kayo-prod", "Soleil de Brest", "Afro", 106, "La majeur", "beat-soleil.mp3", 2000, 12000, "2026-12-11T11:00:00+01:00"),
 ];
+
+/** Notifications d'exemple, comme si tu étais Tiago. */
+export const DEMO_NOTIFICATIONS: Notification[] = ([
+  { id: "n1", kind: "like", who: { handle: "nyla-k", name: "Nyla K" }, text: "et 48 autres personnes aiment « Freestyle dans la cuisine »", href: "/c/tiago#post-d-tiago-w0", at: "2026-12-20T22:40:00+01:00" },
+  { id: "n2", kind: "comment", who: { handle: "dlx-beats", name: "DLX Beats" }, text: "a commenté : « Ça tue, on fait le son en entier ? »", href: "/c/tiago#post-d-tiago-w0", at: "2026-12-20T21:15:00+01:00" },
+  { id: "n3", kind: "follow", who: { handle: "le-hangar-studio", name: "Le Hangar" }, text: "s'est abonné à toi", href: "/c/le-hangar-studio", at: "2026-12-20T18:02:00+01:00" },
+  { id: "n4", kind: "credit", who: { handle: "yanis-bzh", name: "Yanis" }, text: "t'a crédité en feat sur « Marée basse (projet) »", href: "/c/yanis-bzh", at: "2026-12-20T12:30:00+01:00" },
+  { id: "n5", kind: "booking", who: { handle: "lenny-mix", name: "Lenny Mix" }, text: "a accepté ta réservation : mix d'un titre, samedi", href: "/profil/reservations", at: "2026-12-19T19:45:00+01:00" },
+  { id: "n6", kind: "follow", who: { handle: "roxane-lmb", name: "Roxane" }, text: "s'est abonnée à toi", href: "/c/roxane-lmb", at: "2026-12-19T10:10:00+01:00" },
+] as Notification[]).map((n) => ({
+  ...n,
+  who: { ...n.who, avatarUrl: DEMO_CREATORS.find((c) => c.handle === n.who.handle)?.avatarUrl ?? null },
+}));
 
 export const DEMO_CONVERSATIONS: ConversationSummary[] = [
   { id: "demo-dlx", otherName: "DLX Beats", otherHandle: "dlx-beats", lastMessage: "Je t'envoie le pack d'instrus ce soir.", lastAt: "2026-12-20T09:12:00+01:00" },

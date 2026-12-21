@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { addComment, toggleLike, toggleRepost } from "@/app/actions";
 import type { Comment } from "@/lib/types";
 import { readDemo, useDemo, writeDemo } from "./demo-store";
@@ -19,13 +19,15 @@ type Props = {
   comments: Comment[];
   demo: boolean;
   signedIn: boolean;
+  /** « rail » : colonne d'icônes à droite de la vidéo, façon TikTok, commentaires en panneau. */
+  variant?: "row" | "rail";
 };
 
 const NONE_BOOL: Record<string, boolean> = {};
 const NONE_COMMENTS: Record<string, Comment[]> = {};
 
 export function PostActions({
-  postId, shareUrl, title, likeCount, initialLiked, repostCount, initialReposted, canRepost, comments, demo, signedIn,
+  postId, shareUrl, title, likeCount, initialLiked, repostCount, initialReposted, canRepost, comments, demo, signedIn, variant = "row",
 }: Props) {
   const demoLikes = useDemo("likes", NONE_BOOL);
   const demoSaved = useDemo("saved", NONE_BOOL);
@@ -105,6 +107,96 @@ export function PostActions({
   }
 
   const btn = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm";
+
+  if (variant === "rail") {
+    const rail = "flex flex-col items-center gap-0.5 text-[12px] font-semibold text-white [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]";
+    const heart = (
+      <svg width="32" height="32" viewBox="0 0 24 24" fill={liked ? "currentColor" : "rgba(255,255,255,0.12)"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
+      </svg>
+    );
+    return (
+      <div className="flex flex-col items-center gap-4">
+        {canAct ? (
+          <button type="button" onClick={like} aria-pressed={liked} aria-label={liked ? "Je n'aime plus" : "J'aime"} className={`${rail} ${liked ? "text-rec" : ""}`}>
+            {heart}
+            <span className="text-white">{compactCount(likes)}</span>
+          </button>
+        ) : (
+          <Link href="/connexion" aria-label="Se connecter pour aimer" className={rail}>{heart}<span>{compactCount(likes)}</span></Link>
+        )}
+        <button type="button" onClick={() => setOpen(true)} aria-label={`Commentaires (${allComments.length})`} className={rail}>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="rgba(255,255,255,0.12)" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 5h16v11H9l-5 4z" />
+          </svg>
+          <span>{compactCount(allComments.length)}</span>
+        </button>
+        {canRepost && (canAct ? (
+          <button type="button" onClick={repost} aria-pressed={reposted} aria-label={reposted ? "Annuler la republication" : "Republier"} className={`${rail} ${reposted ? "text-neon" : ""}`}>
+            <RepostIcon size={30} />
+            <span className="text-white">{compactCount(reposts)}</span>
+          </button>
+        ) : (
+          <Link href="/connexion" aria-label="Se connecter pour republier" className={rail}><RepostIcon size={30} /><span>{compactCount(reposts)}</span></Link>
+        ))}
+        <button type="button" onClick={share} aria-label="Partager" className={rail}>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
+          </svg>
+          <span>{copied ? "Copié" : "Partager"}</span>
+        </button>
+        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${rail} ${saved ? "text-neon" : ""}`}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill={saved ? "currentColor" : "rgba(255,255,255,0.12)"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 3h12v18l-6-4-6 4z" />
+          </svg>
+        </button>
+        <div className="text-white [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]">
+          <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} />
+        </div>
+        <CommentSheet open={open} onClose={() => setOpen(false)} count={allComments.length}>
+          {commentsPanel()}
+        </CommentSheet>
+      </div>
+    );
+  }
+
+  function commentsPanel() {
+    return (
+      <>
+        {allComments.length === 0 && <p className="text-[13px] text-mute">Sois le premier à commenter.</p>}
+        <ul className="flex flex-col gap-2.5">
+          {allComments.map((c) => (
+            <li key={c.id} className="text-sm leading-snug">
+              {c.authorHandle ? (
+                <Link href={`/c/${c.authorHandle}`} className="font-semibold">{c.authorName}</Link>
+              ) : (
+                <span className="font-semibold">{c.authorName}</span>
+              )}{" "}
+              <span className="text-soft">{c.body}</span>
+            </li>
+          ))}
+        </ul>
+        {canAct ? (
+          <form onSubmit={send} className="flex gap-2">
+            <label htmlFor={`cs-${postId}`} className="sr-only">Ton commentaire</label>
+            <input
+              id={`cs-${postId}`}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={500}
+              placeholder="Ajoute un commentaire…"
+              className="min-h-11 min-w-0 flex-1 rounded-2xl border border-line-strong bg-night px-3.5 text-sm"
+            />
+            <button type="submit" disabled={pending || !text.trim()} className="grad-blue min-h-11 shrink-0 rounded-2xl px-4 text-sm font-semibold text-white disabled:opacity-50">
+              Publier
+            </button>
+          </form>
+        ) : (
+          <Link href="/connexion" className="text-[13px] text-neon">Connecte-toi pour commenter</Link>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -203,9 +295,42 @@ export function PostActions({
   );
 }
 
-function RepostIcon() {
+function compactCount(n: number) {
+  if (n < 1000) return String(n);
+  return (n / 1000).toLocaleString("fr-FR", { maximumFractionDigits: n < 10_000 ? 1 : 0 }) + "\u00a0k";
+}
+
+/** Panneau des commentaires qui monte du bas de l'écran. */
+function CommentSheet({ open, onClose, count, children }: { open: boolean; onClose: () => void; count: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      aria-label="Commentaires"
+      className="m-0 mt-auto max-h-[75svh] w-full max-w-none rounded-t-3xl border-t border-line bg-surface p-0 text-ink backdrop:bg-black/50 sm:mx-auto sm:max-w-md"
+    >
+      <div className="flex flex-col gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-base font-bold">{count} commentaire{count > 1 ? "s" : ""}</h2>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="flex size-10 items-center justify-center rounded-full text-soft">✕</button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function RepostIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4" />
     </svg>
   );

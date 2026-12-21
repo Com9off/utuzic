@@ -17,7 +17,7 @@ export default function LoginPage(props: PageProps<"/connexion">) {
       {isDemo ? (
         <>
           <p className="text-soft">Le site tourne en mode démo : les comptes ne sont pas encore activés.</p>
-          <Link href="/decouvrir" className={primaryButton}>Explorer la démo</Link>
+          <Link href="/accueil" className={primaryButton}>Explorer la démo</Link>
         </>
       ) : (
         <Suspense>

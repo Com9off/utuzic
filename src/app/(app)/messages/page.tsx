@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
+import { InboxTabs } from "@/components/InboxTabs";
 import { Loading, PageTitle, primaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getConversations, getViewer } from "@/lib/data";
@@ -13,6 +14,7 @@ export default function MessagesPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle>Messages</PageTitle>
+      <InboxTabs active="/messages" />
       <Suspense fallback={<Loading />}>
         <List />
       </Suspense>

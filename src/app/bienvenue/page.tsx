@@ -22,7 +22,7 @@ export default function WelcomePage(props: PageProps<"/bienvenue">) {
 }
 
 async function Welcome({ searchParams }: { searchParams: PageProps<"/bienvenue">["searchParams"] }) {
-  if (isDemo) redirect("/decouvrir");
+  if (isDemo) redirect("/accueil");
   const [viewer, sp] = await Promise.all([getViewer(), searchParams]);
   if (!viewer) redirect("/connexion");
   if (viewer.profile) redirect("/profil");

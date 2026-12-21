@@ -4,20 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const ITEMS = [
-  { href: "/decouvrir", label: "Découvrir", icon: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /></> },
-  { href: "/recherche", label: "Rechercher", icon: <><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></> },
-  { href: "/publier", label: "REC", icon: null },
-  { href: "/messages", label: "Messages", icon: <path d="M4 5h16v11H9l-5 4z" /> },
-  { href: "/profil", label: "Profil", icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></> },
+  { href: "/accueil", label: "Accueil", icon: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />, also: [] as string[] },
+  { href: "/decouvrir", label: "Découvrir", icon: <><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></>, also: ["/recherche", "/en-feu", "/mieux-notes", "/instrus", "/c/", "/reserver"] },
+  { href: "/publier", label: "REC", icon: null, also: [] },
+  { href: "/messages", label: "Messages", icon: <path d="M4 5h16v11H9l-5 4z" />, also: ["/notifications", "/profil/reservations"] },
+  { href: "/profil", label: "Profil", icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>, also: [] },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-night/90 backdrop-blur">
+    <nav
+      aria-label="Navigation principale"
+      className={`fixed inset-x-0 bottom-0 z-20 border-t ${pathname === "/accueil" ? "border-white/10 bg-black" : "border-line bg-night/90 backdrop-blur"}`}
+    >
       <ul className="mx-auto grid max-w-md grid-cols-5 pb-[env(safe-area-inset-bottom)]">
         {ITEMS.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(item.href + "/");
+          const inbox = pathname === "/notifications" || pathname.startsWith("/profil/reservations");
+          const active =
+            (item.href === "/profil" && inbox) ? false :
+            pathname === item.href || pathname.startsWith(item.href + "/") || item.also.some((a) => pathname === a || pathname.startsWith(a.endsWith("/") ? a : a + "/"));
           if (!item.icon) {
             return (
               <li key={item.href} className="flex items-center justify-center">

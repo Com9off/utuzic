@@ -1,12 +1,12 @@
 import "server-only";
 import { isDemo } from "./config";
-import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS, DEMO_REPOSTS } from "./demo-data";
+import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_NOTIFICATIONS, DEMO_POSTS, DEMO_REPOSTS } from "./demo-data";
 import { createSupabaseServer } from "./supabase/server";
 import type { SponsorStats } from "./referral";
 import { rankTrending, WINDOW_DAYS, type Trending } from "./trending";
 import { rankPros } from "./top-pros";
 import type {
-  Badge, Beat, Booking, CategoryKey, Comment, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
+  Badge, Beat, Booking, CategoryKey, Comment, ConversationSummary, Creator, Message, Notification, Post, Service, Viewer, Work,
 } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -119,6 +119,23 @@ export async function getTrending(): Promise<Trending[]> {
     .order("like_count", { ascending: false })
     .limit(300);
   return rankTrending((data ?? []).map(toPost), now);
+}
+
+/** Onglet « Abonnements » : les publications des créateurs suivis. En démo, tout (le tri se fait dans le navigateur). */
+export async function getFollowingFeed(viewerId: string | null): Promise<Post[]> {
+  if (isDemo) return DEMO_POSTS;
+  if (!viewerId) return [];
+  const supabase = await createSupabaseServer();
+  const { data: rows } = await supabase.from("follows").select("creator_id").eq("follower_id", viewerId).limit(500);
+  const ids = (rows ?? []).map((r) => r.creator_id);
+  if (ids.length === 0) return [];
+  const { data } = await supabase
+    .from("works")
+    .select(`${WORK_FIELDS}, author:profiles!works_creator_id_fkey(${AUTHOR_FIELDS})`)
+    .in("creator_id", ids)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  return (data ?? []).map(toPost);
 }
 
 /** Publications d'autres créateurs où ce créateur est crédité. */
@@ -433,4 +450,32 @@ export async function getOpenReports(): Promise<ReportRow[]> {
       targetHref: w ? `/c/${w.author?.handle}#post-${w.id}` : p ? `/c/${p.handle}` : null,
     };
   });
+}
+
+/** Notifications : nouveaux abonnés, j'aime et commentaires sur mes publications, les plus récents d'abord. */
+export async function getNotifications(viewerId: string | null): Promise<Notification[]> {
+  if (isDemo) return DEMO_NOTIFICATIONS;
+  if (!viewerId) return [];
+  const supabase = await createSupabaseServer();
+  const [follows, likes, comments] = await Promise.all([
+    supabase.from("follows").select("created_at, follower:profiles!follows_follower_id_fkey(handle, display_name)").eq("creator_id", viewerId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("likes").select("created_at, profile:profiles(handle, display_name), work:works!inner(id, title, creator_id)").eq("work.creator_id", viewerId).neq("profile_id", viewerId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("comments").select("id, body, created_at, author:profiles(handle, display_name), work:works!inner(id, title, creator_id)").eq("work.creator_id", viewerId).neq("author_id", viewerId).order("created_at", { ascending: false }).limit(30),
+  ]);
+  const me = (await supabase.from("profiles").select("handle").eq("id", viewerId).maybeSingle()).data?.handle ?? "";
+  const list: Notification[] = [
+    ...(follows.data ?? []).map((f: any, i: number): Notification => ({
+      id: `f${i}`, kind: "follow", who: { handle: f.follower?.handle ?? null, name: f.follower?.display_name ?? "Quelqu'un" },
+      text: "s'est abonné à toi", href: f.follower ? `/c/${f.follower.handle}` : "/profil", at: f.created_at,
+    })),
+    ...(likes.data ?? []).map((l: any, i: number): Notification => ({
+      id: `l${i}`, kind: "like", who: { handle: l.profile?.handle ?? null, name: l.profile?.display_name ?? "Quelqu'un" },
+      text: `aime « ${l.work.title} »`, href: `/c/${me}#post-${l.work.id}`, at: l.created_at,
+    })),
+    ...(comments.data ?? []).map((c: any): Notification => ({
+      id: `c${c.id}`, kind: "comment", who: { handle: c.author?.handle ?? null, name: c.author?.display_name ?? "Quelqu'un" },
+      text: `a commenté « ${c.work.title} » : ${c.body}`, href: `/c/${me}#post-${c.work.id}`, at: c.created_at,
+    })),
+  ];
+  return list.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
 }

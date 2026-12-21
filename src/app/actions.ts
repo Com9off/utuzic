@@ -44,7 +44,7 @@ export async function signInWithEmail(form: FormData) {
   const type = str(form, "type", 20);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail("/connexion", "Adresse e-mail invalide.");
   const supabase = await createSupabaseServer();
-  const next = type === "creator" || type === "discoverer" ? `/bienvenue?type=${type}` : "/decouvrir";
+  const next = type === "creator" || type === "discoverer" ? `/bienvenue?type=${type}` : "/accueil";
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent(next)}` },

@@ -52,7 +52,7 @@ async function Confirmed({ searchParams }: { searchParams: PageProps<"/reservati
       <p className="leading-relaxed text-soft">{detail}</p>
       <Link href="/profil/reservations" className={primaryButton}>Voir mes réservations</Link>
       <Link href="/messages" className="min-h-11 text-sm text-soft">Ouvrir mes messages</Link>
-      <Link href="/decouvrir" className="min-h-11 text-sm text-soft">Retour à la découverte</Link>
+      <Link href="/accueil" className="min-h-11 text-sm text-soft">Retour à l&apos;accueil</Link>
     </div>
   );
 }

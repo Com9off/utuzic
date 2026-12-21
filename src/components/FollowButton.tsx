@@ -13,9 +13,11 @@ type Props = {
   wide?: boolean;
   /** Petit bouton à côté d'un nom, dans le fil. */
   compact?: boolean;
+  /** Pastille « + » sous l'avatar, sur le fil plein écran. */
+  mini?: boolean;
 };
 
-export function FollowButton({ creatorId, creatorName, followersCount, initialFollowing, demo, wide, compact }: Props) {
+export function FollowButton({ creatorId, creatorName, followersCount, initialFollowing, demo, wide, compact, mini }: Props) {
   const [serverFollowing, setFollowing] = useState(initialFollowing);
   const demoFollows = useDemoFollows();
   const following = demo ? Boolean(demoFollows[creatorId]) : serverFollowing;
@@ -54,6 +56,30 @@ export function FollowButton({ creatorId, creatorName, followersCount, initialFo
         setToast(`Badge débloqué : tu as découvert ${creatorName} à ${res.followersAtFollow} abonnés.`);
       }
     });
+  }
+
+  const toastBox = toast && (
+    <div role="status" className="grad-red fixed inset-x-4 bottom-24 z-30 mx-auto max-w-md rounded-2xl px-4 py-3 text-[13px] font-semibold text-white shadow-lg">
+      {toast}
+    </div>
+  );
+
+  if (mini) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={pending}
+          aria-pressed={following}
+          aria-label={following ? `Ne plus suivre ${creatorName}` : `Suivre ${creatorName}`}
+          className={`flex size-6 items-center justify-center rounded-full text-sm font-bold leading-none ${following ? "bg-white text-purple" : "bg-rec text-white"}`}
+        >
+          {following ? "✓" : "+"}
+        </button>
+        {toastBox}
+      </>
+    );
   }
 
   return (

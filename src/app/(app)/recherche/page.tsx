@@ -63,7 +63,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
       <form action="/recherche" className="flex flex-col gap-1.5">
         <label htmlFor="q" className="text-xs text-soft">Nom ou ville</label>
         <div className="flex gap-2">
-          <input id="q" name="q" defaultValue={q} placeholder="ex. Marseille, DLX Beats" className={inputClass} />
+          <input id="q" name="q" defaultValue={q} placeholder="ex. Marseille, DLX Beats" autoFocus={one(sp.focus) === "ville"} className={inputClass} />
           {cat !== "tous" && <input type="hidden" name="cat" value={cat} />}
           {remote && <input type="hidden" name="distance" value="1" />}
           {pro && <input type="hidden" name="pro" value="1" />}

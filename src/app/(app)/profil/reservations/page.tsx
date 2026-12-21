@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { updateBooking } from "@/app/actions";
 import { DemoOrdersList } from "@/components/DemoOrdersList";
-import { BackLink, ErrorNote, Loading } from "@/components/ui";
+import { InboxTabs } from "@/components/InboxTabs";
+import { ErrorNote, Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getBookings, getPurchases, getViewer } from "@/lib/data";
 import { euros, shortDate } from "@/lib/money";
@@ -24,8 +25,8 @@ const STATUS: Record<BookingStatus, string> = {
 export default function BookingsPage(props: PageProps<"/profil/reservations">) {
   return (
     <div className="flex flex-col gap-4">
-      <BackLink href="/profil">Mon profil</BackLink>
-      <h1 className="font-display text-2xl font-bold">Mes réservations et achats</h1>
+      <h1 className="font-display text-2xl font-bold">Réservations et achats</h1>
+      <InboxTabs active="/profil/reservations" />
       <Suspense fallback={<Loading />}>
         <Bookings searchParams={props.searchParams} />
       </Suspense>

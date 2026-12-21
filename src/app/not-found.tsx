@@ -8,7 +8,7 @@ export default function NotFound() {
       <Logo />
       <h1 className="font-display text-3xl font-bold">Page introuvable</h1>
       <p className="text-soft">Ce profil ou cette page n&apos;existe pas, ou plus.</p>
-      <Link href="/decouvrir" className={primaryButton}>Retour à la découverte</Link>
+      <Link href="/accueil" className={primaryButton}>Retour à l&apos;accueil</Link>
     </main>
   );
 }
