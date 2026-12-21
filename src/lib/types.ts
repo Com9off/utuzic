@@ -57,6 +57,8 @@ export type Work = {
   credits: Credit[];
   likeCount: number;
   repostCount: number;
+  /** Lectures (vidéo ou son lancé, image ouverte). */
+  viewCount: number;
   /** Crédit d'un son libre de droits (démo). */
   source?: { label: string; url: string } | null;
   comments: Comment[];

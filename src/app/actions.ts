@@ -560,3 +560,10 @@ export async function moderateReport(form: FormData) {
   revalidatePath("/", "layout");
   redirect("/admin/signalements");
 }
+
+/** Une lecture de plus (classement « En feu »). Ouvert aux visiteurs non connectés. */
+export async function countView(workId: string): Promise<void> {
+  if (isDemo || !/^[0-9a-f-]{36}$/i.test(workId)) return;
+  const supabase = await createSupabaseServer();
+  await supabase.rpc("add_view", { work: workId });
+}

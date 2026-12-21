@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { BottomNav } from "@/components/BottomNav";
 import { SinglePlayback } from "@/components/SinglePlayback";
+import { ViewCounter } from "@/components/ViewCounter";
 import { isDemo } from "@/lib/config";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -12,6 +13,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </p>
       )}
       <SinglePlayback />
+      <ViewCounter demo={isDemo} />
       <main className="mx-auto w-full max-w-md px-5 pb-28 pt-5">{children}</main>
       <Suspense>
         <BottomNav />

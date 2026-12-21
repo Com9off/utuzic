@@ -12,6 +12,8 @@ type DemoWork = {
   caption?: string;
   at: string;
   likes: number;
+  /** Lectures ; par défaut environ 9 par j'aime. */
+  views?: number;
   credits?: [CreditRole, string][];
   comments?: [string, string][];
   /** Son libre de droits utilisé dans la démo, avec son crédit. */
@@ -42,7 +44,7 @@ const raw: DemoInput[] = [
     reviews: [["nyla-k", 5, "Topline propre, rendu en 48 h. Il a capté direct l'ambiance du morceau.", "Topline / écriture", "2026-12-14"]],
     services: [["Topline / écriture", 8000, "par titre", true]],
     works: [
-      { kind: "video", title: "Freestyle dans la cuisine", genre: "Rap", file: "/demo/freestyle.mp4", at: "2026-12-20T09:30:00+01:00", likes: 41,
+      { kind: "video", title: "Freestyle dans la cuisine", genre: "Rap", file: "/demo/freestyle.mp4", at: "2026-12-20T09:30:00+01:00", likes: 486, views: 4100,
         caption: "Premier freestyle filmé direct dans l'appli 🎙️ prod de @dlx-beats, dites-moi ce que vous en pensez", credits: [["prod", "dlx-beats"]],
         source: ["Voix : « Bass In Your Face » de Donnie Ozone · CC BY 3.0", IA + "BassInYourFaceAcapellaTrapStyle140BPMCCBY"],
         comments: [["nyla-k", "Le flow sur la 2e partie !!"], ["dlx-beats", "Ça tue, on fait le son en entier ?"], ["yanis-bzh", "Guéret représente 🔥"], ["roxane-lmb", "Les rimes en -ure à la fin, propre"]] },
@@ -284,6 +286,7 @@ export const DEMO_CREATORS: Creator[] = raw.map(({ avatar, banner, since, resp, 
     createdAt: w.at,
     fileUrl: w.file ?? null,
     likeCount: w.likes,
+    viewCount: w.views ?? w.likes * 9 + 40,
     source: w.source ? { label: w.source[0], url: w.source[1] } : null,
     repostCount: Math.round(w.likes / 6),
     credits: (w.credits ?? []).map(([role, handle]) => ({ role, handle, name: nameOf(handle) })),

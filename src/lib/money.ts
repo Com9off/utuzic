@@ -55,3 +55,9 @@ export function timeAgo(iso: string, now = Date.now()) {
   if (d < 7) return `il y a ${d} j`;
   return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "Europe/Paris" });
 }
+
+/** 4 100 → « 4,1 k », 980 → « 980 ». */
+export function compact(n: number) {
+  if (n < 1000) return String(n);
+  return (n / 1000).toLocaleString("fr-FR", { maximumFractionDigits: n < 10_000 ? 1 : 0 }) + "\u00a0k";
+}

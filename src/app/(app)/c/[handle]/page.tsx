@@ -10,8 +10,9 @@ import { ProBadge } from "@/components/ProBadge";
 import { ReportButton } from "@/components/ReportButton";
 import { BackLink, Loading, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getBeats, getCreator, getCreditedPosts, getLikedIds, getRepostedIds, getRepostedPosts, getViewer, isFollowing } from "@/lib/data";
+import { getBeats, getCreator, getCreditedPosts, getLikedIds, getRepostedIds, getRepostedPosts, getTrending, getViewer, isFollowing } from "@/lib/data";
 import { euros } from "@/lib/money";
+import { pepiteOfWeek } from "@/lib/trending";
 import { categoryLabel, isHourly } from "@/lib/types";
 
 export default function CreatorPage(props: PageProps<"/c/[handle]">) {
@@ -28,13 +29,16 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
   if (!creator) notFound();
   const isMe = viewer?.id === creator.id;
   const following = viewer && !isMe ? await isFollowing(viewer.id, creator.id) : false;
-  const [credited, repostedPosts, likedIds, myReposts, beats] = await Promise.all([
+  const [credited, repostedPosts, likedIds, myReposts, beats, ranked] = await Promise.all([
     getCreditedPosts(creator.id, creator.handle),
     getRepostedPosts(creator.id, creator.handle),
     viewer ? getLikedIds(viewer.id) : Promise.resolve([] as string[]),
     viewer ? getRepostedIds(viewer.id) : Promise.resolve([] as string[]),
     creator.category === "beatmaker" ? getBeats({ creatorId: creator.id }) : Promise.resolve([]),
+    getTrending(),
   ]);
+  const isTopPepite = pepiteOfWeek(ranked)?.post.author.id === creator.id;
+  const heat = new Map(ranked.slice(0, 10).map((t) => [t.post.id, t.rank]));
   const liked = new Set(likedIds);
   const reposted = new Set(myReposts);
   const mainService = creator.services.find(isHourly) ?? creator.services[0];
@@ -60,12 +64,17 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
             <Avatar name={creator.displayName} url={creator.avatarUrl} size={84} />
           </span>
           <div>
-            <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
+            <h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-2xl font-bold">
               {creator.displayName}
               <ProBadge pro={creator.isPro} />
             </h1>
             <p className="text-[13px] text-soft">{categoryLabel(creator.category)} · {creator.city}</p>
             <p className="text-[13px] text-neon">{creator.remote ? "À distance possible" : "Sur place"}</p>
+            {isTopPepite && (
+              <Link href="/en-feu" className="mt-1.5 inline-flex rounded-full bg-gradient-to-r from-blood to-purple px-2.5 py-1 text-[11px] font-bold text-white">
+                🏆 Pépite n°1 de la semaine
+              </Link>
+            )}
           </div>
         </div>
         {creator.bio && <p className="text-sm leading-relaxed text-soft">{creator.bio}</p>}
@@ -181,7 +190,7 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
         </div>
         {creator.works.length === 0 && <p className="text-sm text-mute">Rien de publié pour l&apos;instant.</p>}
         {creator.works.map((w) => (
-          <PostCard key={w.id} post={{ ...w, author: creator }} following={false} liked={liked.has(w.id)} reposted={reposted.has(w.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showAuthor={false} />
+          <PostCard key={w.id} post={{ ...w, author: creator }} following={false} liked={liked.has(w.id)} reposted={reposted.has(w.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showAuthor={false} heatRank={heat.get(w.id)} />
         ))}
       </section>
 

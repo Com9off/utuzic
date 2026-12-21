@@ -3,6 +3,14 @@ import { Player } from "./Player";
 import { VideoPost } from "./VideoPost";
 
 export function Media({ work, author }: { work: Work; author?: { displayName: string; handle: string } }) {
+  return (
+    <div data-work-id={work.id} data-work-kind={work.kind}>
+      <MediaInner work={work} author={author} />
+    </div>
+  );
+}
+
+function MediaInner({ work, author }: { work: Work; author?: { displayName: string; handle: string } }) {
   if (work.kind === "audio") {
     return <Player id={work.id} title={work.title} genre={work.genre} src={work.fileUrl} />;
   }

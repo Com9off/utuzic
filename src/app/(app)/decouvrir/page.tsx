@@ -3,10 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
+import { TrendingTop } from "@/components/TrendingTop";
 import { Logo } from "@/components/Logo";
 import { Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getFeed, getFollowedIds, getLikedIds, getRepostedIds, getViewer } from "@/lib/data";
+import { getFeed, getFollowedIds, getLikedIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Découvrir" };
 
@@ -22,12 +23,7 @@ export default function DiscoverPage() {
           Boutique d&apos;instrus
         </Link>
       </header>
-      <div>
-        <h1 className="font-display text-[22px] font-bold">Pépites du moment</h1>
-        <p className="mt-1 text-[13px] text-soft">
-          Suis-les tôt : ton badge garde le nombre d&apos;abonnés du jour où tu les as découverts.
-        </p>
-      </div>
+      <h1 className="sr-only">Découvrir</h1>
       <Suspense fallback={<Loading />}>
         <Feed />
       </Suspense>
@@ -36,7 +32,8 @@ export default function DiscoverPage() {
 }
 
 async function Feed() {
-  const [posts, viewer] = await Promise.all([getFeed(), getViewer()]);
+  const [posts, viewer, ranked] = await Promise.all([getFeed(), getViewer(), getTrending()]);
+  const heat = new Map(ranked.slice(0, 10).map((t) => [t.post.id, t.rank]));
   const [followedIds, likedIds, repostedIds] = viewer
     ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id), getRepostedIds(viewer.id)])
     : [[], [], []];
@@ -49,6 +46,13 @@ async function Feed() {
   const authors = [...new Map(posts.map((p) => [p.author.id, p.author])).values()];
   return (
     <div className="flex flex-col gap-4">
+      <TrendingTop ranked={ranked} />
+      <div className="mt-2">
+        <h2 className="font-display text-[22px] font-bold">Pépites du moment</h2>
+        <p className="mt-1 text-[13px] text-soft">
+          Moins de 1 000 abonnés. Suis-les tôt : ton badge garde le nombre d&apos;abonnés du jour où tu les as découverts.
+        </p>
+      </div>
       <ul aria-label="Pépites à découvrir" className="-mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {authors.map((a) => (
           <li key={a.id} className="shrink-0">
@@ -64,7 +68,7 @@ async function Feed() {
         ))}
       </ul>
       {posts.map((p) => (
-        <PostCard key={p.id} post={p} following={followed.has(p.author.id)} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={p.author.id !== viewer?.id} />
+        <PostCard key={p.id} post={p} following={followed.has(p.author.id)} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={p.author.id !== viewer?.id} heatRank={heat.get(p.id)} />
       ))}
     </div>
   );

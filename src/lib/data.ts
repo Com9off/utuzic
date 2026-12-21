@@ -3,6 +3,7 @@ import { isDemo } from "./config";
 import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_POSTS, DEMO_REPOSTS } from "./demo-data";
 import { createSupabaseServer } from "./supabase/server";
 import type { SponsorStats } from "./referral";
+import { rankTrending, WINDOW_DAYS, type Trending } from "./trending";
 import type {
   Badge, Beat, Booking, CategoryKey, Comment, ConversationSummary, Creator, Message, Post, Service, Viewer, Work,
 } from "./types";
@@ -10,7 +11,7 @@ import type {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 const WORK_FIELDS =
-  "id, kind, title, genre, caption, file_url, created_at, like_count, repost_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
+  "id, kind, title, genre, caption, file_url, created_at, like_count, repost_count, view_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
 const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, is_pro";
 
 const CREATOR_SELECT =
@@ -46,6 +47,7 @@ function toWork(w: any): Work {
       .map((c: any) => ({ role: c.role, handle: c.profile.handle, name: c.profile.display_name })),
     likeCount: w.like_count ?? 0,
     repostCount: w.repost_count ?? 0,
+    viewCount: w.view_count ?? 0,
     comments: (w.comments ?? [])
       .map((c: any): Comment => ({
         id: c.id, body: c.body, createdAt: c.created_at,
@@ -89,6 +91,25 @@ export async function getFeed(): Promise<Post[]> {
     .order("created_at", { ascending: false })
     .limit(60);
   return (data ?? []).map(toPost).filter((p) => p.author.followersCount < 1000).slice(0, 30);
+}
+
+/** Classement « En feu » : les publications des 7 derniers jours qui cartonnent, tous comptes confondus. */
+export async function getTrending(): Promise<Trending[]> {
+  if (isDemo) {
+    // La démo a des dates fixes : on se place 12 h après la publication la plus récente.
+    const now = Math.max(...DEMO_POSTS.map((p) => new Date(p.createdAt).getTime())) + 12 * 3_600_000;
+    return rankTrending(DEMO_POSTS, now);
+  }
+  const now = Date.now();
+  const since = new Date(now - WINDOW_DAYS * 24 * 3_600_000).toISOString();
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase
+    .from("works")
+    .select(`${WORK_FIELDS}, author:profiles!works_creator_id_fkey(${AUTHOR_FIELDS})`)
+    .gte("created_at", since)
+    .order("like_count", { ascending: false })
+    .limit(300);
+  return rankTrending((data ?? []).map(toPost), now);
 }
 
 /** Publications d'autres créateurs où ce créateur est crédité. */

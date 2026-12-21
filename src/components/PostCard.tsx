@@ -19,9 +19,11 @@ type Props = {
   signedIn: boolean;
   showFollow?: boolean;
   showAuthor?: boolean;
+  /** Place dans le classement « En feu », s'il y est. */
+  heatRank?: number;
 };
 
-export function PostCard({ post, following, liked, reposted = false, viewerId = null, demo, signedIn, showFollow = true, showAuthor = true }: Props) {
+export function PostCard({ post, following, liked, reposted = false, viewerId = null, demo, signedIn, showFollow = true, showAuthor = true, heatRank }: Props) {
   const a = post.author;
   return (
     <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-gradient-to-b from-surface-2/90 to-surface/85 p-4 shadow-[0_10px_40px_-20px_rgba(155,48,255,0.45)]">
@@ -46,6 +48,11 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
             <FollowButton compact creatorId={a.id} creatorName={a.displayName} followersCount={a.followersCount} initialFollowing={following} demo={demo} />
           )}
         </div>
+      )}
+      {heatRank && (
+        <a href="/en-feu" className="-mb-1 inline-flex self-start items-center gap-1 rounded-full bg-gradient-to-r from-blood to-[#ff6a3d] px-2.5 py-1 text-[11px] font-bold text-white">
+          🔥 En feu · n°{heatRank} cette semaine
+        </a>
       )}
       <Media work={post} author={{ displayName: a.displayName, handle: a.handle }} />
       {(post.kind !== "audio" || post.caption) && (
