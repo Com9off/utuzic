@@ -92,19 +92,29 @@ export function PostActions({
     start(async () => setServerInPlaylist((await togglePlaylist(postId)).inPlaylist));
   }
 
-  async function share() {
-    const url = new URL(shareUrl, window.location.origin).toString();
+  const [shareOpen, setShareOpen] = useState(false);
+
+  function absoluteUrl() {
+    return new URL(shareUrl, window.location.origin).toString();
+  }
+
+  async function copyLink() {
+    await navigator.clipboard?.writeText(absoluteUrl()).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  /** Feuille de partage du téléphone (Instagram, Snapchat, TikTok… selon les applis installées). */
+  async function nativeShare() {
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${title} sur UTUZIC`, url });
+        await navigator.share({ title: `${title} sur UTUZIC`, url: absoluteUrl() });
       } catch {
         // partage annulé
       }
       return;
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    await copyLink();
   }
 
   function send(e: React.FormEvent) {
@@ -137,6 +147,86 @@ export function PostActions({
     return () => window.removeEventListener("utuzic:like", onLike);
   });
 
+  function shareSheet() {
+    const text = `${title} sur UTUZIC`;
+    const enc = (v: string) => encodeURIComponent(v);
+    const targets: { label: string; color: string; glyph: string; dark?: boolean; href: (url: string) => string }[] = [
+      { label: "WhatsApp", color: "#25D366", href: (url) => `https://wa.me/?text=${enc(`${text} ${url}`)}`, glyph: "W" },
+      { label: "Snapchat", color: "#FFFC00", href: (url) => `https://www.snapchat.com/scan?attachmentUrl=${enc(url)}`, glyph: "S", dark: true },
+      { label: "X", color: "#000", href: (url) => `https://x.com/intent/post?text=${enc(text)}&url=${enc(url)}`, glyph: "X" },
+      { label: "Facebook", color: "#1877F2", href: (url) => `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`, glyph: "f" },
+      { label: "Telegram", color: "#229ED9", href: (url) => `https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`, glyph: "T" },
+      { label: "SMS", color: "#34C759", href: (url) => `sms:?&body=${enc(`${text} ${url}`)}`, glyph: "✉" },
+    ];
+    const tile = "flex flex-col items-center gap-1.5 text-[11px] text-soft";
+    const round = "flex size-13 items-center justify-center rounded-full text-lg font-bold";
+    return (
+      <CommentSheet open={shareOpen} onClose={() => setShareOpen(false)} title="Partager">
+        {canRepost && (
+          canAct ? (
+            <button
+              type="button"
+              onClick={repost}
+              aria-pressed={reposted}
+              className={`flex min-h-14 items-center gap-3 rounded-2xl px-4 text-left ${reposted ? "bg-purple/20 text-neon" : "bg-surface-2 text-ink"}`}
+            >
+              <RepostIcon size={24} />
+              <span className="flex-1">
+                <span className="block text-sm font-bold">{reposted ? "Republié sur ton profil" : "Republier"}</span>
+                <span className="block text-xs text-soft">{reposted ? "Appuie pour annuler" : "Tes abonnés le verront dans leur fil"}</span>
+              </span>
+              <span className="text-xs text-mute">{compactCount(reposts)}</span>
+            </button>
+          ) : (
+            <Link href="/connexion" className="flex min-h-14 items-center gap-3 rounded-2xl bg-surface-2 px-4 text-sm font-bold">
+              <RepostIcon size={24} /> Republier (connexion)
+            </Link>
+          )
+        )}
+        <p className="text-xs font-semibold uppercase tracking-wide text-mute">Envoyer sur</p>
+        <ul className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+          <li>
+            <button type="button" onClick={copyLink} className={tile}>
+              <span className={`${round} bg-ink text-night`}>🔗</span>
+              {copied ? "Copié ✓" : "Copier le lien"}
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={nativeShare} className={tile}>
+              <span className={`${round} bg-gradient-to-tr from-[#feda75] via-[#d62976] to-[#4f5bd5] text-white`}>◎</span>
+              Instagram
+            </button>
+          </li>
+          {targets.map((t) => (
+            <li key={t.label}>
+              <button
+                type="button"
+                onClick={() => {
+                  const href = t.href(absoluteUrl());
+                  if (href.startsWith("sms:")) window.location.href = href;
+                  else window.open(href, "_blank", "noopener,noreferrer");
+                }}
+                className={tile}
+              >
+                <span className={`${round} ${t.dark ? "text-black" : "text-white"}`} style={{ background: t.color }}>{t.glyph}</span>
+                {t.label}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={nativeShare} className={tile}>
+              <span className={`${round} bg-surface-2 text-ink`}>⋯</span>
+              Autres
+            </button>
+          </li>
+        </ul>
+        <div className="border-t border-line pt-1">
+          <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} asRow />
+        </div>
+      </CommentSheet>
+    );
+  }
+
   if (variant === "rail") {
     const base = "flex flex-col items-center gap-0.5 text-[12px] font-semibold [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]";
     const rail = `${base} text-white`;
@@ -161,29 +251,17 @@ export function PostActions({
           </svg>
           <span>{compactCount(allComments.length)}</span>
         </button>
-        {canRepost && (canAct ? (
-          <button type="button" onClick={repost} aria-pressed={reposted} aria-label={reposted ? "Annuler la republication" : "Republier"} className={`${base} ${reposted ? "text-neon" : "text-white"}`}>
-            <RepostIcon size={30} />
-            <span className="text-white">{compactCount(reposts)}</span>
-          </button>
-        ) : (
-          <Link href="/connexion" aria-label="Se connecter pour republier" className={rail}><RepostIcon size={30} /><span>{compactCount(reposts)}</span></Link>
-        ))}
-        <button type="button" onClick={share} aria-label="Partager" className={rail}>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
-          </svg>
-          <span>{copied ? "Copié" : "Partager"}</span>
-        </button>
         {playable && (
           <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer de ma playlist" : "Ajouter à ma playlist"} className={`${base} ${saved ? "text-neon" : "text-white"}`}>
             <PlaylistIcon size={30} added={saved} />
             <span className="text-white">Playlist</span>
           </button>
         )}
-        <div className="text-white [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]">
-          <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} />
-        </div>
+        <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager ou republier" className={`${base} ${reposted ? "text-neon" : "text-white"}`}>
+          <ShareIcon size={30} />
+          <span className="text-white">{reposts > 0 ? compactCount(reposts) : "Partager"}</span>
+        </button>
+        {shareSheet()}
         <CommentSheet open={open} onClose={() => setOpen(false)} count={allComments.length}>
           {commentsPanel()}
         </CommentSheet>
@@ -253,32 +331,17 @@ export function PostActions({
           </svg>
           <span>{allComments.length}</span>
         </button>
-        {canRepost && (canAct ? (
-          <button type="button" onClick={repost} aria-pressed={reposted} aria-label={reposted ? "Annuler la republication" : "Republier"} className={`${btn} ${reposted ? "text-neon" : "text-soft"}`}>
-            <RepostIcon />
-            <span>{reposts.toLocaleString("fr-FR")}</span>
-          </button>
-        ) : (
-          <Link href="/connexion" className={`${btn} text-soft`} aria-label="Se connecter pour republier">
-            <RepostIcon />
-            <span>{reposts.toLocaleString("fr-FR")}</span>
-          </Link>
-        ))}
-        <button type="button" onClick={share} aria-label="Partager" className={`${btn} text-soft`}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7" />
-          </svg>
-          {copied && <span className="text-xs text-neon">Lien copié</span>}
+        <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager ou republier" className={`${btn} ${reposted ? "text-neon" : "text-soft"}`}>
+          <ShareIcon size={22} />
+          {reposts > 0 && <span>{reposts.toLocaleString("fr-FR")}</span>}
         </button>
-        <div className="ml-auto flex items-center">
-          <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} />
         {playable && (
-          <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer de ma playlist" : "Ajouter à ma playlist"} className={`${btn} ${saved ? "text-neon" : "text-soft"}`}>
+          <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer de ma playlist" : "Ajouter à ma playlist"} className={`${btn} ml-auto ${saved ? "text-neon" : "text-soft"}`}>
             <PlaylistIcon size={22} added={saved} />
           </button>
         )}
-        </div>
       </div>
+      {shareSheet()}
 
       {!open && allComments.length > 0 && (
         <button type="button" onClick={() => setOpen(true)} className="self-start text-left text-[13px] text-soft">
@@ -332,7 +395,7 @@ function compactCount(n: number) {
 }
 
 /** Panneau des commentaires qui monte du bas de l'écran. */
-function CommentSheet({ open, onClose, count, children }: { open: boolean; onClose: () => void; count: number; children: React.ReactNode }) {
+function CommentSheet({ open, onClose, count = 0, title, children }: { open: boolean; onClose: () => void; count?: number; title?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -345,12 +408,12 @@ function CommentSheet({ open, onClose, count, children }: { open: boolean; onClo
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      aria-label="Commentaires"
+      aria-label={title ?? "Commentaires"}
       className="m-0 mt-auto max-h-[75svh] w-full max-w-none rounded-t-3xl border-t border-line bg-surface p-0 text-ink backdrop:bg-black/50 sm:mx-auto sm:max-w-md"
     >
       <div className="flex flex-col gap-3 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-base font-bold">{count} commentaire{count > 1 ? "s" : ""}</h2>
+          <h2 className="font-display text-base font-bold">{title ?? `${count} commentaire${count > 1 ? "s" : ""}`}</h2>
           <button type="button" onClick={onClose} aria-label="Fermer" className="flex size-10 items-center justify-center rounded-full text-soft">✕</button>
         </div>
         {children}
@@ -372,6 +435,14 @@ function RepostIcon({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4" />
+    </svg>
+  );
+}
+
+function ShareIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13.5 4.5v4C7 9 4 13.5 3 19c2.5-3.5 5.8-5 10.5-5v4.2L21 11.3z" />
     </svg>
   );
 }

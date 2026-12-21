@@ -7,8 +7,10 @@ import { REPORT_REASONS, type ReportReason, type ReportTarget } from "@/lib/mode
 import { primaryButton } from "./ui";
 
 /** « Signaler » : ouvre un panneau avec les motifs. Chaque signalement est relu par l'équipe. */
-export function ReportButton({ target, targetId, label, demo, signedIn }: {
+export function ReportButton({ target, targetId, label, demo, signedIn, asRow = false }: {
   target: ReportTarget; targetId: string; label: string; demo: boolean; signedIn: boolean;
+  /** Ligne « Signaler » dans un panneau (partage), au lieu de la petite icône. */
+  asRow?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -51,11 +53,12 @@ export function ReportButton({ target, targetId, label, demo, signedIn }: {
         type="button"
         onClick={() => (signedIn || demo ? setOpen(true) : router.push("/connexion"))}
         aria-label={`Signaler ${label}`}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-mute"
+        className={asRow ? "flex min-h-12 w-full items-center gap-3 rounded-2xl px-1 text-sm text-soft" : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-mute"}
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 21V4h11l-1.5 4L16 12H5" />
         </svg>
+        {asRow && <span>Signaler</span>}
       </button>
       <dialog
         ref={dialog}

@@ -170,7 +170,11 @@ function Slide({
     const onPause = () => setPaused(true);
     el.addEventListener("play", onPlay);
     el.addEventListener("pause", onPause);
-    el.className = post.kind === "video" ? "absolute inset-0 h-full w-full object-contain" : "hidden";
+    el.className = post.kind === "video" ? `absolute inset-0 h-full w-full ${fit(el as HTMLVideoElement)}` : "hidden";
+    const onMeta = () => {
+      if (post.kind === "video") el.className = `absolute inset-0 h-full w-full ${fit(el as HTMLVideoElement)}`;
+    };
+    el.addEventListener("loadedmetadata", onMeta);
     host.appendChild(el);
     if (el.src !== src) el.src = src;
     el.currentTime = 0;
@@ -181,6 +185,7 @@ function Slide({
       el.pause();
       el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
+      el.removeEventListener("loadedmetadata", onMeta);
       if (el.parentNode === host) host.removeChild(el);
       player.current = null;
       setPaused(true);
@@ -221,7 +226,7 @@ function Slide({
       <div ref={stage} className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(120%_80%_at_50%_30%,#2a0f4d,#07060b_70%)]">
         {post.kind === "video" && post.fileUrl && (
           // Aperçu (première image) ; le lecteur partagé vient se poser dessus quand la vidéo est à l'écran.
-          <video src={`${post.fileUrl}#t=0.1`} playsInline muted preload="metadata" aria-hidden="true" className="h-full w-full object-contain" />
+          <video src={`${post.fileUrl}#t=0.1`} playsInline muted preload="metadata" aria-hidden="true" className="h-full w-full object-cover" onLoadedMetadata={(e) => { e.currentTarget.className = `h-full w-full ${fit(e.currentTarget)}`; }} />
         )}
         {post.kind === "audio" && (
           <div className="flex w-[78%] max-w-sm flex-col items-center gap-5">
@@ -276,24 +281,34 @@ function Slide({
             </Link>
           )}
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <Link href={`/c/${a.handle}`} className="break-words text-[17px] font-bold leading-tight">{a.displayName}</Link>
-            <ProBadge pro={a.isPro} />
+            <Link href={`/c/${a.handle}`} className="break-words text-base font-bold leading-tight">{a.displayName}</Link>
+            {a.isPro && <ProBadge pro />}
           </span>
-          <span className="text-xs text-white/75">{categoryLabel(a.category)} · {a.city}</span>
-          {post.kind !== "audio" && <span className="text-[15px] font-semibold leading-snug">{post.title}</span>}
-          {post.caption && (
-            <button type="button" onClick={() => setMore(!more)} className={`text-left text-sm leading-snug text-white/90 ${more ? "" : "line-clamp-2"}`}>
-              {post.caption}
+          {/* Comme sur TikTok : une ligne de texte, « plus » pour lire le reste. */}
+          {more ? (
+            <div className="flex max-h-[38svh] flex-col gap-1.5 overflow-y-auto text-sm leading-snug">
+              {post.kind !== "audio" && <span className="font-semibold">{post.title}</span>}
+              {post.caption && <p className="whitespace-pre-line text-white/90">{post.caption}</p>}
+              <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-[13px] font-semibold">
+                {post.genre && <Link href={`/decouvrir?style=${encodeURIComponent(post.genre)}`}>#{post.genre}</Link>}
+                {post.credits.map((c) => (
+                  <Link key={`${c.role}-${c.handle}`} href={`/c/${c.handle}`} className="text-white/85">
+                    {c.role} @{c.handle}
+                  </Link>
+                ))}
+              </span>
+              <span className="text-xs text-white/70">{categoryLabel(a.category)} · {a.city}</span>
+              <button type="button" onClick={() => setMore(false)} className="self-start text-[13px] font-semibold text-white/80">moins</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setMore(true)} className="flex min-w-0 items-baseline gap-1 text-left text-sm leading-snug">
+              <span className="line-clamp-1 min-w-0 text-white/90">
+                {[post.kind !== "audio" ? post.title : null, post.caption].filter(Boolean).join(" · ")}
+                {post.genre ? ` #${post.genre}` : ""}
+              </span>
+              <span className="shrink-0 font-semibold text-white/80">plus</span>
             </button>
           )}
-          <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-[13px] font-semibold">
-            {post.genre && <Link href={`/decouvrir?style=${encodeURIComponent(post.genre)}`}>#{post.genre}</Link>}
-            {post.credits.map((c) => (
-              <Link key={`${c.role}-${c.handle}`} href={`/c/${c.handle}`} className="text-white/85">
-                {c.role} @{c.handle}
-              </Link>
-            ))}
-          </span>
           {post.source && (
             <a href={post.source.url} target="_blank" rel="noopener noreferrer" className="line-clamp-1 text-[11px] text-white/65">
               ♪ {post.source.label}
@@ -333,4 +348,9 @@ function Slide({
       </div>
     </article>
   );
+}
+
+/** Format TikTok : une vidéo verticale remplit l'écran ; une vidéo horizontale reste entière, centrée. */
+function fit(v: HTMLVideoElement) {
+  return v.videoWidth > v.videoHeight ? "object-contain" : "object-cover";
 }

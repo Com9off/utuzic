@@ -15,6 +15,7 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
   const [pending, setPending] = useState(false);
   const [recording, setRecording] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
+  const [landscape, setLandscape] = useState(false);
   const [tooLong, setTooLong] = useState(false);
   const recInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -84,9 +85,24 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
           ? "Ta prise dépasse 3 minutes : coupe-la ou refais un REC."
           : fileName
             ? `Fichier prêt : ${fileName}`
-            : "Freestyle filmé direct (3 min max), son enregistré ou clip : 50 Mo maximum."}
+            : "Freestyle filmé direct à la verticale (3 min max), son enregistré ou clip : 50 Mo maximum."}
       </p>
-      {preview && <video src={preview} controls playsInline className="-mt-2 aspect-[4/5] w-full rounded-2xl bg-night object-cover" />}
+      {preview && (
+        <>
+          <video
+            src={preview}
+            controls
+            playsInline
+            onLoadedMetadata={(e) => setLandscape(e.currentTarget.videoWidth > e.currentTarget.videoHeight)}
+            className={`-mt-2 mx-auto w-full rounded-2xl bg-black ${landscape ? "aspect-video object-contain" : "aspect-[9/16] max-h-[62svh] object-cover"}`}
+          />
+          {landscape && (
+            <p className="-mt-2 text-xs leading-relaxed text-soft">
+              Ta vidéo est à l&apos;horizontale : dans le fil, elle aura des bandes noires. Filme à la verticale (format 9:16) pour remplir l&apos;écran, comme sur TikTok.
+            </p>
+          )}
+        </>
+      )}
       {recording && <Recorder onDone={applyTake} onClose={() => setRecording(false)} />}
 
       <label className="flex flex-col gap-1.5 text-xs text-soft">

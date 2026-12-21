@@ -28,7 +28,7 @@ export function Recorder({ onDone, onClose }: { onDone: (file: File) => void; on
   useEffect(() => {
     let cancelled = false;
     navigator.mediaDevices
-      ?.getUserMedia({ video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: true })
+      ?.getUserMedia({ video: { facingMode: facing, width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } }, audio: true })
       .then((s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         stream.current = s;

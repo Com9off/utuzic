@@ -10,7 +10,7 @@ export function PostTile({ post }: { post: Post }) {
   return (
     <Link
       href={`/c/${post.author.handle}#post-${post.id}`}
-      className={`relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-2xl bg-cover bg-center p-2.5 ${
+      className={`relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-2xl bg-cover bg-center p-2.5 ${
         bg ? "" : post.kind === "video" ? "bg-gradient-to-b from-[#5a1f9a] via-[#231e37] to-[#07060b]" : "bg-gradient-to-br from-electric via-purple to-blood"
       }`}
       style={bg}

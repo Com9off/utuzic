@@ -57,7 +57,7 @@ export function VideoPost({ src, title, caption, author }: Props) {
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onEnded={() => setTime(0)}
-        className="aspect-[4/5] w-full cursor-pointer object-cover"
+        className="aspect-[3/4] w-full cursor-pointer object-cover"
         aria-label={title}
       />
 
