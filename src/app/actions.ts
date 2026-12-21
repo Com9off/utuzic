@@ -6,8 +6,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isDemo, isStripeConfigured, siteUrl } from "@/lib/config";
-import { getBeat, getService } from "@/lib/data";
-import { feeFor, parisLocalToDate } from "@/lib/money";
+import { getBeat, getFeeRate, getService } from "@/lib/data";
+import { feeFor, feeLabel, parisLocalToDate } from "@/lib/money";
 import { REFERRAL_COOKIE, cleanCode } from "@/lib/referral";
 import { REPORT_REASONS, type ReportTarget } from "@/lib/moderation";
 import { stripe } from "@/lib/stripe";
@@ -346,7 +346,8 @@ export async function createBooking(form: FormData) {
   if (creator.id === user.id) fail(back, "Tu ne peux pas réserver ton propre service.");
   if (isStripeConfigured && !creator.hasPayments) fail(back, "Ce créateur n'a pas encore activé les paiements. Écris-lui en attendant.");
   const price = service.priceCents * hours;
-  const fee = feeFor(price);
+  const feeRate = await getFeeRate();
+  const fee = feeFor(price, feeRate);
   const admin = createSupabaseAdmin();
   const { data: booking, error } = await admin
     .from("bookings")
@@ -374,7 +375,7 @@ export async function createBooking(form: FormData) {
     currency: "eur",
     line_items: [
       { quantity: 1, price_data: { currency: "eur", unit_amount: price, product_data: { name: `${service.title}${hours > 1 ? ` (${hours} h)` : ""} avec ${creator.displayName}` } } },
-      { quantity: 1, price_data: { currency: "eur", unit_amount: fee, product_data: { name: "Frais de service UTUZIC (12 %)" } } },
+      { quantity: 1, price_data: { currency: "eur", unit_amount: fee, product_data: { name: `Frais de service UTUZIC (${feeLabel(feeRate)})` } } },
     ],
     payment_intent_data: { transfer_group: booking.id, metadata: { booking_id: booking.id } },
     metadata: { booking_id: booking.id },
@@ -463,7 +464,8 @@ export async function buyBeat(form: FormData) {
   const { user } = await requireProfile();
   if (beat.creatorId === user.id) fail(back, "Tu ne peux pas acheter ta propre instru.");
   const price = license === "exclusive" ? beat.exclusiveCents : beat.leaseCents;
-  const fee = feeFor(price);
+  const feeRate = await getFeeRate();
+  const fee = feeFor(price, feeRate);
   const admin = createSupabaseAdmin();
   const { data: creator } = await admin.from("profiles").select("stripe_account_id").eq("id", beat.creatorId).single();
   if (isStripeConfigured && !creator?.stripe_account_id) fail(back, "Ce beatmaker n'a pas encore activé les paiements.");
@@ -484,7 +486,7 @@ export async function buyBeat(form: FormData) {
     currency: "eur",
     line_items: [
       { quantity: 1, price_data: { currency: "eur", unit_amount: price, product_data: { name: `Instru « ${beat.title} » de ${beat.creatorName} (${license === "exclusive" ? "exclusive" : "location"})` } } },
-      { quantity: 1, price_data: { currency: "eur", unit_amount: fee, product_data: { name: "Frais de service UTUZIC (12 %)" } } },
+      { quantity: 1, price_data: { currency: "eur", unit_amount: fee, product_data: { name: `Frais de service UTUZIC (${feeLabel(feeRate)})` } } },
     ],
     payment_intent_data: { transfer_group: purchase.id, metadata: { purchase_id: purchase.id } },
     metadata: { purchase_id: purchase.id },

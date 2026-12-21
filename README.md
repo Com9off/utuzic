@@ -13,7 +13,7 @@ Le réseau social 100 % musique : les créateurs (artistes, beatmakers, studios,
 - **Rechercher** : par nom ou ville, par catégorie, et filtre « à distance ».
 - **Profil créateur** : présentation, abonnés, services avec tarifs, publications et crédits.
 - **Boutique d'instrus** : les beatmakers vendent leurs instrus en location ou en exclusif ; l'acheteur écoute un extrait, paie, puis télécharge le fichier complet (lien sécurisé). Le beatmaker est payé tout de suite.
-- **Réservation** : choix du jour et du créneau (les créneaux déjà pris sont barrés), nombre d'heures pour les séances studio, à distance ou sur place, frais de service de 12 % payés par le client, paiement Stripe.
+- **Réservation** : choix du jour et du créneau (les créneaux déjà pris sont barrés), nombre d'heures pour les séances studio, à distance ou sur place, frais de service payés par le client : 8 % en offre de lancement, puis 12 % automatiquement après 1 000 réservations (taux et seuil dans `src/lib/config.ts`), paiement Stripe.
 - Côté créateur : modifier son profil, ajouter ses services, accepter, refuser (remboursement) ou terminer une réservation (l'argent est alors versé au créateur).
 - **Ma playlist** : bouton « Playlist » sur chaque son ou freestyle, onglet Playlist dans le profil, lecture à la suite avec un mini-lecteur au-dessus des onglets. Les freestyles sont lus par leur piste son, et les commandes de l'écran verrouillé passent par la Media Session (fiable dans Safari ; une appli ajoutée à l'écran d'accueil iOS peut couper le son au verrouillage).
 - **Pro ou particulier** : un badge « Pro » (SIRET vérifié par UTUZIC) ou « Particulier » sur chaque créateur, et un filtre « Seulement les pros vérifiés » dans la recherche. Pour valider un pro, voir `supabase/migrations/0006_pros.sql`.
@@ -51,7 +51,7 @@ Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode d
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) , `supabase/migrations/0005_securite.sql` `supabase/migrations/0006_pros.sql` `supabase/migrations/0007_moderation.sql` (signalements) `supabase/migrations/0008_en_feu.sql` (lectures), `0009_couverture.sql` (photo de couverture) `0010_decouvertes.sql` (badge découvreur permanent) et `0011_playlist.sql` (Ma playlist). Ils créent les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) , `supabase/migrations/0005_securite.sql` `supabase/migrations/0006_pros.sql` `supabase/migrations/0007_moderation.sql` (signalements) `supabase/migrations/0008_en_feu.sql` (lectures), `0009_couverture.sql` (photo de couverture) `0010_decouvertes.sql` (badge découvreur permanent) `0011_playlist.sql` (Ma playlist) et `0012_frais_lancement.sql` (compteur de réservations pour l'offre de lancement). Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.
@@ -64,7 +64,7 @@ Stripe ne coûte rien tant qu'il n'y a pas de paiement (commission par transacti
 2. Mets `STRIPE_SECRET_KEY` dans `.env.local` (clé de test d'abord).
 3. Crée un webhook vers `https://ton-site/api/stripe/webhook` avec l'événement `checkout.session.completed`, et mets son secret dans `STRIPE_WEBHOOK_SECRET`. En local : `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
 
-Parcours d'argent : le client paie prestation + 12 % sur le compte UTUZIC. Quand le créateur marque la prestation terminée, la part du créateur lui est virée sur son compte Stripe ; les 12 % restent à UTUZIC. S'il refuse, le client est remboursé.
+Parcours d'argent : le client paie prestation + frais de service (8 % puis 12 %) sur le compte UTUZIC. Quand le créateur marque la prestation terminée, la part du créateur lui est virée sur son compte Stripe ; les frais restent à UTUZIC. S'il refuse, le client est remboursé.
 
 Sans Stripe configuré, les réservations sont enregistrées comme simples demandes, sans paiement.
 

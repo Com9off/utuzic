@@ -1,7 +1,13 @@
-import { FEE_RATE } from "./config";
+import { LAUNCH_FEE_RATE } from "./config";
 
-export function feeFor(priceCents: number) {
-  return Math.round(priceCents * FEE_RATE);
+export function feeFor(priceCents: number, rate: number) {
+  return Math.round(priceCents * rate);
+}
+
+/** « Frais de service UTUZIC (8 %, offre de lancement) ». */
+export function feeLabel(rate: number) {
+  const pct = `${(rate * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}\u00a0%`;
+  return rate === LAUNCH_FEE_RATE ? `${pct}, offre de lancement` : pct;
 }
 
 export function euros(cents: number) {

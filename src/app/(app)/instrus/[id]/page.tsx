@@ -4,8 +4,8 @@ import { buyBeat } from "@/app/actions";
 import { Player } from "@/components/Player";
 import { BackLink, ErrorNote, Loading } from "@/components/ui";
 import { isStripeConfigured } from "@/lib/config";
-import { getBeat } from "@/lib/data";
-import { euros, feeFor } from "@/lib/money";
+import { getBeat, getFeeRate } from "@/lib/data";
+import { euros, feeFor, feeLabel } from "@/lib/money";
 
 export default function BeatPage(props: PageProps<"/instrus/[id]">) {
   return (
@@ -23,7 +23,7 @@ async function BeatDetail({
   searchParams: PageProps<"/instrus/[id]">["searchParams"];
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const beat = await getBeat(id);
+  const [beat, feeRate] = await Promise.all([getBeat(id), getFeeRate()]);
   if (!beat) notFound();
   const options = [
     {
@@ -75,7 +75,7 @@ async function BeatDetail({
               <span className="font-bold">{euros(o.price)}</span>
             </span>
             <span className="text-[13px] leading-snug text-soft">{o.text}</span>
-            {!o.disabled && <span className="text-xs text-mute">+ {euros(feeFor(o.price))} de frais de service (12 %)</span>}
+            {!o.disabled && <span className="text-xs text-mute">+ {euros(feeFor(o.price, feeRate))} de frais de service ({feeLabel(feeRate)})</span>}
           </label>
         ))}
       </fieldset>

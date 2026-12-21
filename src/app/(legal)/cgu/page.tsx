@@ -62,7 +62,7 @@ export default function Cgu() {
           entre le client et le créateur. UTUZIC met en relation, encaisse le paiement et le reverse au créateur.
         </li>
         <li>
-          Le client paie le prix fixé par le créateur, plus des frais de service UTUZIC de [12] %, affichés avant de payer.
+          Le client paie le prix fixé par le créateur, plus des frais de service UTUZIC, affichés avant de payer : 8 % pendant l&apos;offre de lancement (jusqu&apos;aux [1 000] premières réservations sur UTUZIC), puis 12 %.
           Le créateur reçoit son prix en entier.
         </li>
         <li>

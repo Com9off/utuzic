@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Loading, primaryButton } from "@/components/ui";
-import { getService } from "@/lib/data";
+import { getFeeRate, getService } from "@/lib/data";
 import { SaveDemoOrder, type DemoOrder } from "@/components/demo-orders";
 import { feeFor, shortDate } from "@/lib/money";
 
@@ -35,7 +35,7 @@ async function Confirmed({ searchParams }: { searchParams: PageProps<"/reservati
         when: sp.date,
         mode,
         hours,
-        totalCents: price + feeFor(price),
+        totalCents: price + feeFor(price, await getFeeRate()),
       };
     }
   }

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SaveDemoOrder } from "@/components/demo-orders";
 import { Loading, primaryButton, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getBeat } from "@/lib/data";
+import { getBeat, getFeeRate } from "@/lib/data";
 import { euros, feeFor } from "@/lib/money";
 
 export default function BeatBoughtPage(props: PageProps<"/instrus/achat-confirme">) {
@@ -18,6 +18,7 @@ async function Bought({ searchParams }: { searchParams: PageProps<"/instrus/acha
   const sp = await searchParams;
   const license = sp.license === "exclusive" ? "exclusive" : "lease";
   const beat = isDemo && typeof sp.beat === "string" ? await getBeat(sp.beat) : null;
+  const feeRate = await getFeeRate();
   const price = beat ? (license === "exclusive" ? beat.exclusiveCents : beat.leaseCents) : 0;
   const download = isDemo ? beat?.previewUrl : typeof sp.id === "string" ? `/api/instrus/${sp.id}` : null;
 
@@ -33,7 +34,7 @@ async function Bought({ searchParams }: { searchParams: PageProps<"/instrus/acha
             otherName: beat.creatorName,
             otherHandle: beat.creatorHandle,
             license,
-            totalCents: price + feeFor(price),
+            totalCents: price + feeFor(price, feeRate),
             downloadUrl: beat.previewUrl,
           }}
         />
@@ -46,7 +47,7 @@ async function Bought({ searchParams }: { searchParams: PageProps<"/instrus/acha
       <h1 className="font-display text-3xl font-bold">L&apos;instru est à toi.</h1>
       <p className="leading-relaxed text-soft">
         {beat
-          ? `« ${beat.title} » de ${beat.creatorName}, en ${license === "exclusive" ? "exclusif" : "location"}, pour ${euros(price + feeFor(price))}. En mode démo, aucun paiement n'est fait et le fichier est l'extrait.`
+          ? `« ${beat.title} » de ${beat.creatorName}, en ${license === "exclusive" ? "exclusif" : "location"}, pour ${euros(price + feeFor(price, feeRate))}. En mode démo, aucun paiement n'est fait et le fichier est l'extrait.`
           : "Paiement reçu. Tu peux télécharger le fichier complet, il reste aussi disponible dans tes achats."}
       </p>
       {download && (

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { BookingForm } from "@/components/BookingForm";
 import { BackLink, ErrorNote, Loading } from "@/components/ui";
 import { isDemo, isStripeConfigured } from "@/lib/config";
-import { getService, getTakenSlots } from "@/lib/data";
+import { getFeeRate, getService, getTakenSlots } from "@/lib/data";
 import { euros } from "@/lib/money";
 import { buildDays } from "@/lib/slots";
 import { isHourly } from "@/lib/types";
@@ -27,7 +27,8 @@ async function Book({
   const found = await getService(serviceId);
   if (!found) notFound();
   const { service, creator } = found;
-  const days = buildDays(await getTakenSlots(creator.id), creator.id, isDemo);
+  const [taken, feeRate] = await Promise.all([getTakenSlots(creator.id), getFeeRate()]);
+  const days = buildDays(taken, creator.id, isDemo);
   const others = creator.services.filter((s) => s.id !== service.id);
 
   return (
@@ -67,6 +68,7 @@ async function Book({
         creatorName={creator.displayName}
         city={creator.city}
         days={days}
+        feeRate={feeRate}
         payLabel={isStripeConfigured ? "Confirmer et payer" : "Envoyer la demande"}
       />
       <p className="text-xs leading-relaxed text-mute">

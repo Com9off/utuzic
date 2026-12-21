@@ -1,5 +1,5 @@
 import "server-only";
-import { isDemo } from "./config";
+import { isDemo, LAUNCH_FEE_RATE, LAUNCH_OFFER_BOOKINGS, STANDARD_FEE_RATE } from "./config";
 import { DEMO_BEATS, DEMO_CONVERSATIONS, DEMO_CREATORS, DEMO_MESSAGES, DEMO_NOTIFICATIONS, DEMO_POSTS, DEMO_REPOSTS } from "./demo-data";
 import { createSupabaseServer } from "./supabase/server";
 import type { SponsorStats } from "./referral";
@@ -503,4 +503,13 @@ export async function getPlaylistIds(viewerId: string): Promise<string[]> {
   const supabase = await createSupabaseServer();
   const { data } = await supabase.from("playlist_items").select("work_id").eq("profile_id", viewerId).limit(500);
   return (data ?? []).map((r) => r.work_id);
+}
+
+/** Taux des frais de service : offre de lancement tant que la plateforme n'a pas atteint le seuil de réservations. */
+export async function getFeeRate(): Promise<number> {
+  if (isDemo) return LAUNCH_FEE_RATE;
+  const supabase = await createSupabaseServer();
+  const { data, error } = await supabase.rpc("bookings_done_count");
+  if (error || typeof data !== "number") return LAUNCH_FEE_RATE;
+  return data < LAUNCH_OFFER_BOOKINGS ? LAUNCH_FEE_RATE : STANDARD_FEE_RATE;
 }

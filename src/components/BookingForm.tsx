@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createBooking } from "@/app/actions";
-import { euros, feeFor } from "@/lib/money";
+import { euros, feeFor, feeLabel } from "@/lib/money";
 import { inputClass } from "./ui";
 
 export type Day = { key: string; weekday: string; date: string; slots: { value: string; label: string; taken: boolean }[] };
@@ -18,6 +18,7 @@ type Props = {
   city: string;
   days: Day[];
   payLabel: string;
+  feeRate: number;
 };
 
 export function BookingForm(p: Props) {
@@ -26,7 +27,7 @@ export function BookingForm(p: Props) {
   const [slot, setSlot] = useState<string | null>(null);
   const [hours, setHours] = useState(p.hourly ? 2 : 1);
   const price = p.priceCents * hours;
-  const fee = feeFor(price);
+  const fee = feeFor(price, p.feeRate);
   const day = p.days[dayIdx];
 
   return (
@@ -120,7 +121,7 @@ export function BookingForm(p: Props) {
           <span className="text-soft">{p.hourly ? `${euros(p.priceCents)} × ${hours} h` : p.serviceTitle}</span>
           <span>{euros(price)}</span>
         </div>
-        <div className="flex justify-between"><span className="text-soft">Frais de service UTUZIC (12 %)</span><span>{euros(fee)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-soft">Frais de service UTUZIC ({feeLabel(p.feeRate)})</span><span className="shrink-0">{euros(fee)}</span></div>
         <div className="h-px bg-line" />
         <div className="flex justify-between text-base font-bold"><span>Total</span><span className="text-neon">{euros(price + fee)}</span></div>
         <p className="text-xs leading-relaxed text-mute">
