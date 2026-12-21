@@ -14,6 +14,10 @@ export type DemoOrder = {
   hours?: number;
   license?: "lease" | "exclusive";
   totalCents: number;
+  priceCents?: number;
+  feeCents?: number;
+  note?: string | null;
+  briefLink?: string | null;
   downloadUrl?: string | null;
   createdAt: string;
 };

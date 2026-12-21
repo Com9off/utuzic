@@ -26,6 +26,7 @@ export function BookingForm(p: Props) {
   const [dayIdx, setDayIdx] = useState(Math.max(0, firstOpen));
   const [slot, setSlot] = useState<string | null>(null);
   const [hours, setHours] = useState(p.hourly ? 2 : 1);
+  const [mode, setMode] = useState<"remote" | "onsite">(p.remoteOk ? "remote" : "onsite");
   const price = p.priceCents * hours;
   const fee = feeFor(price, p.feeRate);
   const day = p.days[dayIdx];
@@ -101,15 +102,32 @@ export function BookingForm(p: Props) {
         <div className="grid grid-cols-2 gap-2">
           {p.remoteOk && (
             <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-line-strong bg-surface text-[13px] font-semibold has-checked:border-purple has-checked:bg-purple has-checked:text-white">
-              <input type="radio" name="mode" value="remote" defaultChecked className="sr-only" />À distance
+              <input type="radio" name="mode" value="remote" checked={mode === "remote"} onChange={() => setMode("remote")} className="sr-only" />À distance
             </label>
           )}
           <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border border-line-strong bg-surface px-2 text-center text-[13px] font-semibold has-checked:border-purple has-checked:bg-purple has-checked:text-white">
-            <input type="radio" name="mode" value="onsite" defaultChecked={!p.remoteOk} className="sr-only" />
+            <input type="radio" name="mode" value="onsite" checked={mode === "onsite"} onChange={() => setMode("onsite")} className="sr-only" />
             Sur place, {p.city}
           </label>
         </div>
       </fieldset>
+
+      {mode === "remote" && (
+        <label className="flex flex-col gap-2 text-[13px] font-semibold text-soft">
+          Lien vers tes fichiers (facultatif)
+          <input
+            type="url"
+            name="brief_link"
+            inputMode="url"
+            pattern="https://.*"
+            placeholder="https://… (Drive, WeTransfer, Dropbox)"
+            className={inputClass}
+          />
+          <span className="text-xs font-normal leading-relaxed text-mute">
+            Pistes, voix, instru, références : mets-les dans un dossier partagé et colle le lien. Tu pourras aussi l&apos;envoyer après, dans la commande.
+          </span>
+        </label>
+      )}
 
       <label className="flex flex-col gap-2 text-[13px] font-semibold text-soft">
         Un mot pour {p.creatorName} (facultatif)
@@ -125,7 +143,7 @@ export function BookingForm(p: Props) {
         <div className="h-px bg-line" />
         <div className="flex justify-between text-base font-bold"><span>Total</span><span className="text-neon">{euros(price + fee)}</span></div>
         <p className="text-xs leading-relaxed text-mute">
-          Paiement sécurisé. L&apos;argent est bloqué puis versé au créateur une fois la prestation terminée.
+          Paiement sécurisé. L&apos;argent reste bloqué et n&apos;est versé au créateur que quand tu valides le rendu (ou 72 h après la livraison sans réponse). Pas de réponse du créateur sous 48 h : tu es remboursé.
         </p>
       </div>
 

@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
         .from("bookings")
         .update({
           status: "requested",
+          paid_at: new Date().toISOString(),
           stripe_payment_intent: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id,
         })
         .eq("id", bookingId)

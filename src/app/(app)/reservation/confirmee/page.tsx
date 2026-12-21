@@ -4,6 +4,7 @@ import { Loading, primaryButton } from "@/components/ui";
 import { getFeeRate, getService } from "@/lib/data";
 import { SaveDemoOrder, type DemoOrder } from "@/components/demo-orders";
 import { feeFor, shortDate } from "@/lib/money";
+import { cleanLink } from "@/lib/order-flow";
 
 export default function ConfirmedPage(props: PageProps<"/reservation/confirmee">) {
   return (
@@ -15,7 +16,7 @@ export default function ConfirmedPage(props: PageProps<"/reservation/confirmee">
 
 async function Confirmed({ searchParams }: { searchParams: PageProps<"/reservation/confirmee">["searchParams"] }) {
   const sp = await searchParams;
-  let detail = "Le créateur a reçu ta demande. Tu peux échanger les fichiers et les détails dans la messagerie.";
+  let detail = "Le créateur a reçu ta demande. Suis ta commande, échange les fichiers et valide le rendu depuis « Réservations ».";
   let order: Omit<DemoOrder, "createdAt"> | null = null;
   if (sp.demo === "1" && typeof sp.service === "string") {
     const found = await getService(sp.service);
@@ -23,11 +24,12 @@ async function Confirmed({ searchParams }: { searchParams: PageProps<"/reservati
       const hours = Math.max(1, Number(sp.hours) || 1);
       const price = found.service.priceCents * hours;
       const mode = sp.mode === "remote" ? "remote" : "onsite";
+      const fee = feeFor(price, await getFeeRate());
       detail = `${found.service.title}${hours > 1 ? ` (${hours} h)` : ""} avec ${found.creator.displayName}, ${shortDate(sp.date)}, ${
         mode === "remote" ? "à distance" : "sur place"
       }. En mode démo, aucun paiement n'est fait.`;
       order = {
-        id: `booking-${found.service.id}-${sp.date}`,
+        id: `b-${found.service.id}-${Date.parse(sp.date)}`,
         type: "booking",
         title: found.service.title,
         otherName: found.creator.displayName,
@@ -35,7 +37,11 @@ async function Confirmed({ searchParams }: { searchParams: PageProps<"/reservati
         when: sp.date,
         mode,
         hours,
-        totalCents: price + feeFor(price, await getFeeRate()),
+        totalCents: price + fee,
+        priceCents: price,
+        feeCents: fee,
+        note: typeof sp.note === "string" ? sp.note.slice(0, 1000) : null,
+        briefLink: typeof sp.lien === "string" ? cleanLink(sp.lien) : null,
       };
     }
   }

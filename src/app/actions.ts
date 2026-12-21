@@ -8,6 +8,8 @@ import { redirect } from "next/navigation";
 import { isDemo, isStripeConfigured, siteUrl } from "@/lib/config";
 import { getBeat, getFeeRate, getService } from "@/lib/data";
 import { feeFor, feeLabel, parisLocalToDate } from "@/lib/money";
+import { cleanLink, type OrderAction } from "@/lib/order-flow";
+import { resolveDispute, runOrderAction } from "@/lib/orders";
 import { REFERRAL_COOKIE, cleanCode } from "@/lib/referral";
 import { REPORT_REASONS, type ReportTarget } from "@/lib/moderation";
 import { stripe } from "@/lib/stripe";
@@ -336,9 +338,15 @@ export async function createBooking(form: FormData) {
   const { service, creator } = found;
   const hours = isHourly(service) ? Math.min(12, Math.max(1, Math.round(Number(str(form, "hours", 2)) || 1))) : 1;
   if (mode === "remote" && !service.remoteOk) fail(back, "Ce service se fait uniquement sur place.");
+  const note = str(form, "note", 1000) || null;
+  const rawLink = str(form, "brief_link", 500);
+  const briefLink = cleanLink(rawLink);
+  if (rawLink && !briefLink) fail(back, "Le lien de tes fichiers doit commencer par https://");
 
   if (isDemo) {
     const qs = new URLSearchParams({ demo: "1", service: service.id, date: date.toISOString(), mode, hours: String(hours) });
+    if (note) qs.set("note", note);
+    if (briefLink) qs.set("lien", briefLink);
     redirect(`/reservation/confirmee?${qs}`);
   }
 
@@ -361,12 +369,16 @@ export async function createBooking(form: FormData) {
       price_cents: price,
       fee_cents: fee,
       hours,
-      note: str(form, "note", 1000) || null,
+      note,
+      brief_link: briefLink,
       status: isStripeConfigured ? "pending_payment" : "requested",
     })
     .select("id")
     .single();
   if (error || !booking) fail(back, "La réservation n'a pas pu être créée.");
+  if (note || briefLink) {
+    await admin.from("booking_events").insert({ booking_id: booking.id, author_id: user.id, kind: "brief", body: note, link: briefLink });
+  }
 
   if (!isStripeConfigured) redirect(`/reservation/confirmee?id=${booking.id}`);
 
@@ -386,39 +398,26 @@ export async function createBooking(form: FormData) {
   redirect(session.url!);
 }
 
-export async function updateBooking(form: FormData) {
+/** Une étape d'une commande : accepter, livrer, valider, retouche, litige, message. */
+export async function orderAction(form: FormData) {
   const { user } = await requireProfile();
   const id = str(form, "id", 60);
-  const action = str(form, "action", 20);
-  const admin = createSupabaseAdmin();
-  const { data: b } = await admin.from("bookings").select("*").eq("id", id).maybeSingle();
-  if (!b || b.creator_id !== user.id) fail("/profil/reservations", "Réservation introuvable.");
-
-  if (action === "accept" && b.status === "requested") {
-    await admin.from("bookings").update({ status: "accepted" }).eq("id", id);
-  } else if (action === "decline" && (b.status === "requested" || b.status === "accepted")) {
-    if (b.stripe_payment_intent && isStripeConfigured) {
-      await stripe().refunds.create({ payment_intent: b.stripe_payment_intent });
-    }
-    await admin.from("bookings").update({ status: "declined" }).eq("id", id);
-  } else if (action === "complete" && b.status === "accepted") {
-    if (b.stripe_payment_intent && isStripeConfigured && !b.transferred) {
-      const { data: creator } = await admin.from("profiles").select("stripe_account_id").eq("id", b.creator_id).single();
-      const pi = await stripe().paymentIntents.retrieve(b.stripe_payment_intent);
-      await stripe().transfers.create({
-        amount: b.price_cents,
-        currency: "eur",
-        destination: creator!.stripe_account_id,
-        transfer_group: b.id,
-        source_transaction: typeof pi.latest_charge === "string" ? pi.latest_charge : pi.latest_charge?.id,
-      });
-      await admin.from("bookings").update({ status: "completed", transferred: true }).eq("id", id);
-    } else {
-      await admin.from("bookings").update({ status: "completed" }).eq("id", id);
-    }
-  }
+  const action = str(form, "action", 20) as OrderAction;
+  const page = `/profil/reservations/${id}`;
+  const problem = await runOrderAction(id, user.id, action, { body: str(form, "body", 2000), link: str(form, "link", 500) });
+  if (problem) fail(page, problem);
   revalidatePath("/profil/reservations");
-  redirect("/profil/reservations");
+  redirect(page);
+}
+
+/** Admin : trancher un litige. */
+export async function settleDispute(form: FormData) {
+  const { user, profile } = await requireProfile();
+  if (!profile.is_admin) redirect("/profil");
+  const outcome = str(form, "outcome", 10) === "release" ? "release" : "refund";
+  await resolveDispute(str(form, "id", 60), user.id, outcome, str(form, "note", 500));
+  revalidatePath("/admin/signalements");
+  redirect("/admin/signalements");
 }
 
 /** Ouvre (ou reprend) l'inscription Stripe du créateur pour recevoir ses paiements. */

@@ -147,7 +147,45 @@ export type Viewer = {
 
 export type Badge = { creatorHandle: string; creatorName: string; followersAtFollow: number; followedAt: string };
 
-export type BookingStatus = "pending_payment" | "requested" | "accepted" | "declined" | "completed" | "cancelled";
+export type BookingStatus = "pending_payment" | "requested" | "accepted" | "delivered" | "disputed" | "declined" | "completed" | "cancelled";
+
+/** Délais des commandes : le créateur a 48 h pour accepter ; le client 72 h pour valider une livraison. */
+export const ACCEPT_HOURS = 48;
+export const VALIDATE_HOURS = 72;
+
+export type OrderEventKind =
+  | "brief" | "message" | "accepted" | "declined" | "delivery" | "revision" | "validated" | "dispute" | "auto_release" | "auto_refund" | "resolved";
+
+export type OrderEvent = {
+  id: string;
+  kind: OrderEventKind;
+  by: "client" | "creator" | "system";
+  body: string | null;
+  link: string | null;
+  at: string;
+};
+
+/** Une commande vue par l'une des deux parties, avec son fil. */
+export type Order = {
+  id: string;
+  status: BookingStatus;
+  serviceTitle: string;
+  mode: "remote" | "onsite";
+  scheduledAt: string;
+  priceCents: number;
+  feeCents: number;
+  hours: number;
+  role: "client" | "creator";
+  otherName: string;
+  otherHandle: string;
+  otherAvatarUrl: string | null;
+  revisionsIncluded: number;
+  revisionsUsed: number;
+  /** Début du délai d'acceptation (paiement reçu). */
+  requestedAt: string;
+  deliveredAt: string | null;
+  events: OrderEvent[];
+};
 
 export type Booking = {
   id: string;

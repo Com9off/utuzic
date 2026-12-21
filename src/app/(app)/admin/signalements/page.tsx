@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { moderateReport } from "@/app/actions";
+import { moderateReport, settleDispute } from "@/app/actions";
 import { BackLink, Loading, PageTitle, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getOpenReports, getViewer } from "@/lib/data";
 import { reasonLabel } from "@/lib/moderation";
-import { shortDate } from "@/lib/money";
+import { euros, shortDate } from "@/lib/money";
+import { getDisputes } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Modération" };
 
@@ -19,6 +20,11 @@ export default function ModerationPage() {
       <Suspense fallback={<Loading />}>
         <Reports />
       </Suspense>
+      {!isDemo && (
+        <Suspense fallback={<Loading />}>
+          <Disputes />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -62,5 +68,33 @@ async function Reports() {
         ))}
       </ul>
     </>
+  );
+}
+
+/** Litiges sur les commandes : l'argent reste bloqué jusqu'à la décision. */
+async function Disputes() {
+  const viewer = await getViewer();
+  if (!viewer?.profile?.isAdmin) return null;
+  const disputes = await getDisputes();
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-display text-lg font-bold">Litiges sur les commandes</h2>
+      {disputes.length === 0 && <p className="text-sm text-soft">Aucun litige en cours.</p>}
+      {disputes.map((d) => (
+        <article key={d.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface/85 p-4 text-sm">
+          <p className="font-semibold">{d.title} · {euros(d.priceCents)}</p>
+          <p className="text-soft">Client : {d.client} · Créateur : {d.creator}</p>
+          {d.reason && <p className="text-soft">« {d.reason} »</p>}
+          <form action={settleDispute} className="flex flex-col gap-2">
+            <input type="hidden" name="id" value={d.id} />
+            <input name="note" maxLength={500} placeholder="Explication envoyée aux deux (facultatif)" className="min-h-11 rounded-xl border border-line-strong bg-surface px-3" />
+            <div className="grid grid-cols-2 gap-2">
+              <button name="outcome" value="release" className={secondaryButton}>Payer le créateur</button>
+              <button name="outcome" value="refund" className="min-h-11 rounded-2xl bg-blood px-3 font-semibold text-white">Rembourser</button>
+            </div>
+          </form>
+        </article>
+      ))}
+    </section>
   );
 }

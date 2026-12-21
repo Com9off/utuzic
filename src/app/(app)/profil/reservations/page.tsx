@@ -2,25 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { updateBooking } from "@/app/actions";
 import { DemoOrdersList } from "@/components/DemoOrdersList";
 import { InboxTabs } from "@/components/InboxTabs";
 import { ErrorNote, Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getBookings, getPurchases, getViewer } from "@/lib/data";
 import { euros, shortDate } from "@/lib/money";
-import type { BookingStatus } from "@/lib/types";
+import { STATUS_LABEL } from "@/lib/order-flow";
+import type { Booking } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Mes réservations et achats" };
 
-const STATUS: Record<BookingStatus, string> = {
-  pending_payment: "Paiement en attente",
-  requested: "Demande reçue",
-  accepted: "Acceptée",
-  declined: "Refusée, remboursée",
-  completed: "Terminée",
-  cancelled: "Annulée",
-};
 
 export default function BookingsPage(props: PageProps<"/profil/reservations">) {
   return (
@@ -46,34 +38,21 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/profil/res
       {bookings.length === 0 && <p className="text-sm text-soft">Aucune réservation pour l&apos;instant.</p>}
       <ul className="flex flex-col gap-3">
         {bookings.map((b) => (
-          <li key={b.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-surface/85 p-4 text-sm">
-            <div className="flex justify-between gap-2">
-              <span className="font-semibold">{b.serviceTitle}</span>
-              <span className="text-xs text-neon">{STATUS[b.status]}</span>
-            </div>
-            <p className="text-soft">
-              {b.role === "creator" ? "Client : " : "Avec "}
-              <Link href={`/c/${b.otherHandle}`} className="underline-offset-4 hover:underline">{b.otherName}</Link>
-              {" · "}
-              {shortDate(b.scheduledAt)} · {b.mode === "remote" ? "à distance" : "sur place"}
-            </p>
-            <p className="text-soft">
-              {b.role === "creator"
-                ? `Tu reçois ${euros(b.priceCents)}`
-                : `Payé ${euros(b.priceCents + b.feeCents)}`}
-            </p>
-            {b.role === "creator" && (b.status === "requested" || b.status === "accepted") && (
-              <form action={updateBooking} className="flex gap-2">
-                <input type="hidden" name="id" value={b.id} />
-                {b.status === "requested" && (
-                  <button name="action" value="accept" className="grad-blue min-h-10 flex-1 rounded-xl font-semibold text-white">Accepter</button>
-                )}
-                {b.status === "accepted" && (
-                  <button name="action" value="complete" className="grad-blue min-h-10 flex-1 rounded-xl font-semibold text-white">Prestation terminée</button>
-                )}
-                <button name="action" value="decline" className="min-h-10 flex-1 rounded-xl border border-line-strong">Refuser</button>
-              </form>
-            )}
+          <li key={b.id}>
+            <Link href={`/profil/reservations/${b.id}`} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-surface/85 p-4 text-sm">
+              <span className="flex justify-between gap-2">
+                <span className="font-semibold">{b.serviceTitle}</span>
+                <span className={`shrink-0 text-xs font-semibold ${needsMe(b) ? "text-rec" : "text-neon"}`}>{needsMe(b) ? "À toi de jouer" : STATUS_LABEL[b.status]}</span>
+              </span>
+              <span className="text-soft">
+                {b.role === "creator" ? "Client : " : "Avec "}
+                {b.otherName} · {shortDate(b.scheduledAt)} · {b.mode === "remote" ? "à distance" : "sur place"}
+              </span>
+              <span className="flex justify-between text-soft">
+                {b.role === "creator" ? `Tu reçois ${euros(b.priceCents)}` : `Payé ${euros(b.priceCents + b.feeCents)}`}
+                <span className="font-semibold text-ink">Ouvrir ›</span>
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -96,4 +75,9 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/profil/res
       </ul>
     </div>
   );
+}
+
+/** La commande attend une action de la personne. */
+function needsMe(b: Booking) {
+  return (b.role === "creator" && (b.status === "requested" || b.status === "accepted")) || (b.role === "client" && b.status === "delivered");
 }
