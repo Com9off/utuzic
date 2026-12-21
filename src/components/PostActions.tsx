@@ -108,8 +108,20 @@ export function PostActions({
 
   const btn = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm";
 
+  // Double appui sur la vidéo (fil plein écran) : j'aime, jamais « je n'aime plus », comme sur TikTok.
+  useEffect(() => {
+    if (variant !== "rail") return;
+    function onLike(e: Event) {
+      if ((e as CustomEvent<string>).detail !== postId || liked || !canAct) return;
+      like();
+    }
+    window.addEventListener("utuzic:like", onLike);
+    return () => window.removeEventListener("utuzic:like", onLike);
+  });
+
   if (variant === "rail") {
-    const rail = "flex flex-col items-center gap-0.5 text-[12px] font-semibold text-white [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]";
+    const base = "flex flex-col items-center gap-0.5 text-[12px] font-semibold [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]";
+    const rail = `${base} text-white`;
     const heart = (
       <svg width="32" height="32" viewBox="0 0 24 24" fill={liked ? "currentColor" : "rgba(255,255,255,0.12)"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
@@ -118,7 +130,7 @@ export function PostActions({
     return (
       <div className="flex flex-col items-center gap-4">
         {canAct ? (
-          <button type="button" onClick={like} aria-pressed={liked} aria-label={liked ? "Je n'aime plus" : "J'aime"} className={`${rail} ${liked ? "text-rec" : ""}`}>
+          <button type="button" onClick={like} aria-pressed={liked} aria-label={liked ? "Je n'aime plus" : "J'aime"} className={`${base} ${liked ? "text-rec" : "text-white"}`}>
             {heart}
             <span className="text-white">{compactCount(likes)}</span>
           </button>
@@ -132,7 +144,7 @@ export function PostActions({
           <span>{compactCount(allComments.length)}</span>
         </button>
         {canRepost && (canAct ? (
-          <button type="button" onClick={repost} aria-pressed={reposted} aria-label={reposted ? "Annuler la republication" : "Republier"} className={`${rail} ${reposted ? "text-neon" : ""}`}>
+          <button type="button" onClick={repost} aria-pressed={reposted} aria-label={reposted ? "Annuler la republication" : "Republier"} className={`${base} ${reposted ? "text-neon" : "text-white"}`}>
             <RepostIcon size={30} />
             <span className="text-white">{compactCount(reposts)}</span>
           </button>
@@ -145,7 +157,7 @@ export function PostActions({
           </svg>
           <span>{copied ? "Copié" : "Partager"}</span>
         </button>
-        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${rail} ${saved ? "text-neon" : ""}`}>
+        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${base} ${saved ? "text-neon" : "text-white"}`}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill={saved ? "currentColor" : "rgba(255,255,255,0.12)"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 3h12v18l-6-4-6 4z" />
           </svg>

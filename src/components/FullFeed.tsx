@@ -124,6 +124,9 @@ function Slide({
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(true);
   const [more, setMore] = useState(false);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const lastTap = useRef(0);
+  const single = useRef<number | undefined>(undefined);
   const a = post.author;
   const playable = (post.kind === "video" || post.kind === "audio") && post.fileUrl;
 
@@ -149,17 +152,34 @@ function Slide({
     void m.play().catch(() => setPaused(true));
   }, [visible, soundOn, post.kind]);
 
-  function tap() {
+  // Comme sur TikTok : un appui met en pause (ou relance), deux appuis rapides = j'aime avec un cœur.
+  // Le navigateur exige un premier appui pour avoir le son : ce premier appui active le son.
+  function tap(e: React.MouseEvent) {
+    const now = Date.now();
+    const r = e.currentTarget.getBoundingClientRect();
+    if (now - lastTap.current < 300) {
+      window.clearTimeout(single.current);
+      lastTap.current = 0;
+      const id = now;
+      setHearts((h) => [...h, { id, x: e.clientX - r.left, y: e.clientY - r.top }]);
+      window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 900);
+      window.dispatchEvent(new CustomEvent("utuzic:like", { detail: post.id }));
+      return;
+    }
+    lastTap.current = now;
     const m = media.current;
     if (!m) return;
     if (!soundOn) {
+      // Le son doit être activé pendant l'appui lui-même, sinon le téléphone le bloque.
       onSound();
       m.muted = false;
       void m.play().catch(() => setPaused(true));
       return;
     }
-    if (m.paused) void m.play().catch(() => setPaused(true));
-    else m.pause();
+    single.current = window.setTimeout(() => {
+      if (m.paused) void m.play().catch(() => setPaused(true));
+      else m.pause();
+    }, 260);
   }
 
   return (
@@ -204,21 +224,33 @@ function Slide({
         )}
       </div>
 
-      {/* Toucher l'écran : son, pause, reprise */}
-      {playable && (
-        <button
+      {/* Toucher l'écran : un appui pause / reprise, deux appuis j'aime */}
+      <button
           type="button"
           onClick={tap}
-          aria-label={!soundOn ? "Activer le son" : paused ? "Lire" : "Mettre en pause"}
+          aria-label={!playable ? "Deux appuis pour aimer" : !soundOn ? "Activer le son" : paused ? "Lire" : "Mettre en pause"}
           className="absolute inset-0 z-[1] flex items-center justify-center"
         >
-          {soundOn && paused && (
+          {playable && soundOn && paused && (
             <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-black/40 backdrop-blur">
               <svg width="30" height="30" viewBox="0 0 16 16" fill="#fff"><path d="M4 2.5v11l9.5-5.5z" /></svg>
             </span>
           )}
+          {hearts.map((h) => (
+            <svg
+              key={h.id}
+              aria-hidden="true"
+              width="96"
+              height="96"
+              viewBox="0 0 24 24"
+              fill="#ff1414"
+              className="pointer-events-none absolute animate-[heartpop_0.9s_ease-out_forwards]"
+              style={{ left: h.x - 48, top: h.y - 48 }}
+            >
+              <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
+            </svg>
+          ))}
         </button>
-      )}
       {playable && !soundOn && (
         <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-20 z-[2] -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3.5 py-1.5 text-[13px] font-semibold text-white backdrop-blur">
           🔇 Touche pour le son
