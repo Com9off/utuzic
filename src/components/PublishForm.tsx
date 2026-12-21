@@ -5,6 +5,7 @@ import { publishPost } from "@/app/actions";
 import { CREDIT_ROLES } from "@/lib/types";
 import { REC_MAX_SECONDS, Recorder } from "./Recorder";
 import { inputClass, primaryButton } from "./ui";
+import { STYLES } from "@/lib/styles";
 
 type Suggestion = { handle: string; name: string };
 
@@ -97,8 +98,11 @@ export function PublishForm({ suggestions, demo = false }: { suggestions: Sugges
         <textarea name="caption" rows={3} maxLength={500} className={inputClass} placeholder="Raconte la prise, l'histoire du son…" />
       </label>
       <label className="flex flex-col gap-1.5 text-xs text-soft">
-        Genre (facultatif)
-        <input name="genre" maxLength={40} className={inputClass} placeholder="Rap, R&B, Drill…" />
+        Style
+        <select name="genre" defaultValue="" className={inputClass}>
+          <option value="">Pas de style (photo, coulisses…)</option>
+          {STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
       </label>
 
       <fieldset className="flex flex-col gap-2.5">

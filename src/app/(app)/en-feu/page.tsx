@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PostCard } from "@/components/PostCard";
+import { StyleChips } from "@/components/StyleChips";
 import { BackLink, Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
 import { getFollowedIds, getLikedIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
+import { asStyle } from "@/lib/styles";
 import { CATEGORIES, type CategoryKey } from "@/lib/types";
 
 export const metadata: Metadata = { title: "En feu" };
@@ -31,6 +33,7 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
   const sp = await searchParams;
   const cat = typeof sp.cat === "string" && CATEGORIES.some((c) => c.key === sp.cat) ? (sp.cat as CategoryKey) : null;
   const ville = typeof sp.ville === "string" ? sp.ville : null;
+  const style = asStyle(sp.style);
   const [ranked, viewer] = await Promise.all([getTrending(), getViewer()]);
   const [followedIds, likedIds, repostedIds] = viewer
     ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id), getRepostedIds(viewer.id)])
@@ -41,13 +44,15 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
 
   // Classement par métier et par ville : on garde le rang général pour la pastille.
   const cities = [...new Set(ranked.map((t) => t.post.author.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
-  const shown = ranked.filter((t) => (!cat || t.post.author.category === cat) && (!ville || t.post.author.city === ville));
-  const href = (next: { cat?: string | null; ville?: string | null }) => {
+  const shown = ranked.filter((t) => (!cat || t.post.author.category === cat) && (!ville || t.post.author.city === ville) && (!style || t.post.genre === style));
+  const href = (next: { cat?: string | null; ville?: string | null; style?: string | null }) => {
     const p = new URLSearchParams();
     const c = next.cat === undefined ? cat : next.cat;
     const v = next.ville === undefined ? ville : next.ville;
+    const st = next.style === undefined ? style : next.style;
     if (c) p.set("cat", c);
     if (v) p.set("ville", v);
+    if (st) p.set("style", st);
     const s = p.toString();
     return s ? `/en-feu?${s}` : "/en-feu";
   };
@@ -66,6 +71,7 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
           </Link>
         ))}
       </nav>
+      <StyleChips active={style} href={(s) => href({ style: s })} />
       <nav aria-label="Villes" className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
         <Link href={href({ ville: null })} aria-current={!ville ? "true" : undefined} className={chip(!ville)}>Toute la France</Link>
         {cities.map((c) => (

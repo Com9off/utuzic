@@ -1,5 +1,6 @@
 "use server";
 
+import { asStyle } from "@/lib/styles";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -259,7 +260,7 @@ export async function publishPost(form: FormData) {
     .from("works")
     .insert({
       creator_id: user.id, kind, title,
-      genre: str(form, "genre", 40) || null,
+      genre: asStyle(form.get("genre")),
       caption: str(form, "caption", 500) || null,
       file_url: pub.publicUrl,
     })

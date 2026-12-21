@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ProBadge } from "@/components/ProBadge";
+import { StyleChips } from "@/components/StyleChips";
 import { Loading, PageTitle, inputClass } from "@/components/ui";
 import { searchCreators } from "@/lib/data";
 import { euros } from "@/lib/money";
+import { asStyle } from "@/lib/styles";
 import { CATEGORIES, categoryLabel } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Rechercher" };
@@ -31,15 +33,18 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
   const cat = one(sp.cat) ?? "tous";
   const remote = one(sp.distance) === "1";
   const pro = one(sp.pro) === "1";
-  const results = await searchCreators({ q, cat, remote, pro });
+  const style = asStyle(one(sp.style));
+  const results = await searchCreators({ q, cat, remote, pro, style });
 
-  const href = (next: { cat?: string; remote?: boolean; pro?: boolean }) => {
+  const href = (next: { cat?: string; remote?: boolean; pro?: boolean; style?: string | null }) => {
     const p = new URLSearchParams();
     if (q) p.set("q", q);
     const c = next.cat ?? cat;
     if (c !== "tous") p.set("cat", c);
     if (next.remote ?? remote) p.set("distance", "1");
     if (next.pro ?? pro) p.set("pro", "1");
+    const st = next.style === undefined ? style : next.style;
+    if (st) p.set("style", st);
     const s = p.toString();
     return s ? `/recherche?${s}` : "/recherche";
   };
@@ -55,6 +60,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
           {cat !== "tous" && <input type="hidden" name="cat" value={cat} />}
           {remote && <input type="hidden" name="distance" value="1" />}
           {pro && <input type="hidden" name="pro" value="1" />}
+          {style && <input type="hidden" name="style" value={style} />}
           <button type="submit" className="grad-blue rounded-2xl px-4 font-semibold text-white">OK</button>
         </div>
       </form>
@@ -76,6 +82,8 @@ async function Results({ searchParams }: { searchParams: PageProps<"/recherche">
           );
         })}
       </nav>
+
+      <StyleChips active={style} href={(s) => href({ style: s })} />
 
       <Link
         href={href({ remote: !remote })}

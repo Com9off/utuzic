@@ -61,6 +61,11 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
           {post.caption && <p className="text-sm leading-relaxed text-soft">{post.caption}</p>}
         </div>
       )}
+      {post.genre && post.kind !== "audio" && (
+        <Link href={`/decouvrir?style=${encodeURIComponent(post.genre)}`} className="-mt-1 self-start text-xs font-semibold text-neon">
+          #{post.genre}
+        </Link>
+      )}
       <Credits credits={post.credits} />
       {post.source && (
         <a href={post.source.url} target="_blank" rel="noopener noreferrer" className="-mt-1 text-[11px] leading-snug text-mute underline-offset-2 hover:underline">

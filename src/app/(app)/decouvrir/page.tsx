@@ -3,15 +3,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
+import { StyleChips } from "@/components/StyleChips";
 import { TrendingTop } from "@/components/TrendingTop";
 import { Logo } from "@/components/Logo";
 import { Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
+import { asStyle } from "@/lib/styles";
 import { getFeed, getFollowedIds, getLikedIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Découvrir" };
 
-export default function DiscoverPage() {
+export default function DiscoverPage(props: PageProps<"/decouvrir">) {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex items-center justify-between">
@@ -25,14 +27,16 @@ export default function DiscoverPage() {
       </header>
       <h1 className="sr-only">Découvrir</h1>
       <Suspense fallback={<Loading />}>
-        <Feed />
+        <Feed searchParams={props.searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Feed() {
-  const [posts, viewer, ranked] = await Promise.all([getFeed(), getViewer(), getTrending()]);
+async function Feed({ searchParams }: { searchParams: PageProps<"/decouvrir">["searchParams"] }) {
+  const style = asStyle((await searchParams).style);
+  const [allPosts, viewer, ranked] = await Promise.all([getFeed(), getViewer(), getTrending()]);
+  const posts = style ? allPosts.filter((p) => p.genre === style) : allPosts;
   const heat = new Map(ranked.slice(0, 10).map((t) => [t.post.id, t.rank]));
   const [followedIds, likedIds, repostedIds] = viewer
     ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id), getRepostedIds(viewer.id)])
@@ -40,7 +44,7 @@ async function Feed() {
   const reposted = new Set(repostedIds);
   const followed = new Set(followedIds);
   const liked = new Set(likedIds);
-  if (posts.length === 0) {
+  if (allPosts.length === 0) {
     return <p className="text-sm text-soft">Pas encore de pépites ici. Les premières prises arrivent bientôt.</p>;
   }
   const authors = [...new Map(posts.map((p) => [p.author.id, p.author])).values()];
@@ -53,6 +57,12 @@ async function Feed() {
           Moins de 1 000 abonnés. Suis-les tôt : ton badge garde le nombre d&apos;abonnés du jour où tu les as découverts.
         </p>
       </div>
+      <StyleChips active={style} href={(s) => (s ? `/decouvrir?style=${encodeURIComponent(s)}` : "/decouvrir")} />
+      {posts.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-line-strong p-4 text-sm text-soft">
+          Pas encore de pépite en {style} cette semaine. Publie la tienne : la place est libre.
+        </p>
+      )}
       <ul aria-label="Pépites à découvrir" className="-mx-5 flex gap-3.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {authors.map((a) => (
           <li key={a.id} className="shrink-0">

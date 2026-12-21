@@ -150,7 +150,8 @@ export async function getRepostedPosts(creatorId: string, handle: string): Promi
   return ids.map((id) => posts.find((p) => p.id === id)).filter((p): p is Post => Boolean(p));
 }
 
-export async function searchCreators(opts: { q?: string; cat?: string; remote?: boolean; pro?: boolean }): Promise<Creator[]> {
+export async function searchCreators(opts: { q?: string; cat?: string; remote?: boolean; pro?: boolean; style?: string | null }): Promise<Creator[]> {
+  const byStyle = (c: Creator) => !opts.style || c.works.some((w) => w.genre === opts.style);
   const q = (opts.q ?? "").trim().toLowerCase();
   const cat = opts.cat && opts.cat !== "tous" ? (opts.cat as CategoryKey) : null;
   if (isDemo) {
@@ -159,7 +160,8 @@ export async function searchCreators(opts: { q?: string; cat?: string; remote?: 
         (!cat || c.category === cat) &&
         (!opts.remote || c.remote) &&
         (!opts.pro || c.isPro) &&
-        (!q || `${c.displayName} ${c.city}`.toLowerCase().includes(q)),
+        (!q || `${c.displayName} ${c.city}`.toLowerCase().includes(q)) &&
+        byStyle(c),
     );
   }
   const supabase = await createSupabaseServer();
@@ -172,7 +174,7 @@ export async function searchCreators(opts: { q?: string; cat?: string; remote?: 
     query = query.or(`display_name.ilike.%${safe}%,city.ilike.%${safe}%`);
   }
   const { data } = await query.order("followers_count", { ascending: false }).limit(50);
-  return (data ?? []).map(toCreator);
+  return (data ?? []).map(toCreator).filter(byStyle);
 }
 
 export async function getCreator(handle: string): Promise<Creator | null> {
