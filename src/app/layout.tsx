@@ -1,3 +1,4 @@
+import { MediaUnlock } from "@/components/MediaUnlock";
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
@@ -20,7 +21,10 @@ export const viewport: Viewport = { themeColor: "#07060b", viewportFit: "cover" 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={`${inter.variable} ${grotesk.variable} ${mono.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        <MediaUnlock />
+        {children}
+      </body>
     </html>
   );
 }

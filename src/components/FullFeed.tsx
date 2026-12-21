@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { categoryLabel, type Post } from "@/lib/types";
 import { Avatar } from "./Avatar";
 import { useDemoFollows } from "./demo-store";
 import { FollowButton } from "./FollowButton";
+import { Logo } from "./Logo";
+import { isUnlocked, onUnlock, pool, unlock } from "./media-pool";
 import { PostActions } from "./PostActions";
 import { ProBadge } from "./ProBadge";
 
@@ -32,7 +34,7 @@ type Props = {
 /** Accueil façon TikTok : une publication par écran, on glisse vers le haut pour passer à la suivante. */
 export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, followedIds, viewerId, demo, signedIn }: Props) {
   const [tab, setTab] = useState<Tab>("pour-toi");
-  const [soundOn, setSoundOn] = useState(false);
+  const ready = useSyncExternalStore(onUnlock, isUnlocked, () => false);
   const demoFollows = useDemoFollows();
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -66,6 +68,22 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
         ))}
       </nav>
 
+      {!ready && (
+        // Ouverture directe de l'appli (icône de l'écran d'accueil) : un appui pour entrer débloque le son
+        // une fois pour toute la visite. Si on arrive par un autre écran de l'appli, c'est déjà fait.
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-8 bg-[radial-gradient(120%_80%_at_50%_20%,#2a0f4d,#07060b_70%)] px-8 text-center">
+          <Logo size="lg" />
+          <button
+            type="button"
+            onClick={unlock}
+            aria-label="Appuie sur REC pour entrer"
+            className="flex size-24 items-center justify-center rounded-full border-4 border-white/85"
+          >
+            <span aria-hidden="true" className="rec-dot size-12 rounded-full bg-rec" />
+          </button>
+          <p className="font-mono text-sm font-bold uppercase tracking-widest text-white/80">Appuie sur REC pour entrer</p>
+        </div>
+      )}
       <div ref={scroller} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]">
         {posts.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
@@ -93,9 +111,7 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
               viewerId={viewerId}
               demo={demo}
               signedIn={signedIn}
-              soundOn={soundOn}
-              onSound={() => setSoundOn(true)}
-              onMute={() => setSoundOn(false)}
+              ready={ready}
             />
           ))
         )}
@@ -105,7 +121,7 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
 }
 
 function Slide({
-  post, heatRank, following, liked, reposted, viewerId, demo, signedIn, soundOn, onSound, onMute,
+  post, heatRank, following, liked, reposted, viewerId, demo, signedIn, ready,
 }: {
   post: Post;
   heatRank?: number;
@@ -115,12 +131,12 @@ function Slide({
   viewerId: string | null;
   demo: boolean;
   signedIn: boolean;
-  soundOn: boolean;
-  onSound: () => void;
-  onMute: () => void;
+  /** Le son est débloqué (premier appui fait). */
+  ready: boolean;
 }) {
   const box = useRef<HTMLElement>(null);
-  const media = useRef<HTMLVideoElement & HTMLAudioElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const player = useRef<HTMLMediaElement | null>(null);
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(true);
   const [more, setMore] = useState(false);
@@ -130,7 +146,7 @@ function Slide({
   const a = post.author;
   const playable = (post.kind === "video" || post.kind === "audio") && post.fileUrl;
 
-  // Lecture automatique quand la publication occupe l'écran, pause quand on passe à la suivante.
+  // La publication occupe l'écran ?
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -139,21 +155,35 @@ function Slide({
     return () => io.disconnect();
   }, []);
 
+  // À l'écran : on prend le lecteur partagé (déjà débloqué) et on lance avec le son, comme sur TikTok.
   useEffect(() => {
-    const m = media.current;
-    if (!m) return;
-    if (!visible) {
-      m.pause();
-      return;
-    }
-    // Un son seul ne démarre qu'une fois le son activé ; une vidéo démarre muette, comme sur TikTok.
-    if (post.kind === "audio" && !soundOn) return;
-    m.muted = !soundOn;
-    void m.play().catch(() => setPaused(true));
-  }, [visible, soundOn, post.kind]);
+    const host = stage.current;
+    if (!visible || !ready || !playable || !host || !post.fileUrl) return;
+    const { video, audio } = pool();
+    const el: HTMLMediaElement = post.kind === "video" ? video : audio;
+    const src = new URL(post.fileUrl, window.location.href).href;
+    const onPlay = () => setPaused(false);
+    const onPause = () => setPaused(true);
+    el.addEventListener("play", onPlay);
+    el.addEventListener("pause", onPause);
+    el.className = post.kind === "video" ? "absolute inset-0 h-full w-full object-contain" : "hidden";
+    host.appendChild(el);
+    if (el.src !== src) el.src = src;
+    el.currentTime = 0;
+    el.muted = false;
+    player.current = el;
+    void el.play().catch(() => setPaused(true));
+    return () => {
+      el.pause();
+      el.removeEventListener("play", onPlay);
+      el.removeEventListener("pause", onPause);
+      if (el.parentNode === host) host.removeChild(el);
+      player.current = null;
+      setPaused(true);
+    };
+  }, [visible, ready, playable, post.fileUrl, post.kind]);
 
   // Comme sur TikTok : un appui met en pause (ou relance), deux appuis rapides = j'aime avec un cœur.
-  // Le navigateur exige un premier appui pour avoir le son : ce premier appui active le son.
   function tap(e: React.MouseEvent) {
     const now = Date.now();
     const r = e.currentTarget.getBoundingClientRect();
@@ -167,16 +197,9 @@ function Slide({
       return;
     }
     lastTap.current = now;
-    const m = media.current;
-    if (!m) return;
-    if (!soundOn) {
-      // Le son doit être activé pendant l'appui lui-même, sinon le téléphone le bloque.
-      onSound();
-      m.muted = false;
-      void m.play().catch(() => setPaused(true));
-      return;
-    }
     single.current = window.setTimeout(() => {
+      const m = player.current;
+      if (!m) return;
       if (m.paused) void m.play().catch(() => setPaused(true));
       else m.pause();
     }, 260);
@@ -191,28 +214,16 @@ function Slide({
       data-work-kind={post.kind}
     >
       {/* Le média */}
-      <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(120%_80%_at_50%_30%,#2a0f4d,#07060b_70%)]">
+      <div ref={stage} className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(120%_80%_at_50%_30%,#2a0f4d,#07060b_70%)]">
         {post.kind === "video" && post.fileUrl && (
-          <video
-            ref={media}
-            src={`${post.fileUrl}#t=0.1`}
-            playsInline
-            loop
-            muted
-            preload="metadata"
-            onPlay={() => setPaused(false)}
-            onPause={() => setPaused(true)}
-            className="h-full w-full object-contain"
-          />
+          // Aperçu (première image) ; le lecteur partagé vient se poser dessus quand la vidéo est à l'écran.
+          <video src={`${post.fileUrl}#t=0.1`} playsInline muted preload="metadata" aria-hidden="true" className="h-full w-full object-contain" />
         )}
         {post.kind === "audio" && (
           <div className="flex w-[78%] max-w-sm flex-col items-center gap-5">
             <div className={`grad-red flex aspect-square w-full items-end rounded-3xl p-5 shadow-[0_30px_80px_-20px_rgba(224,22,79,0.6)] ${!paused ? "animate-[pulse_2.4s_ease-in-out_infinite]" : ""}`}>
               <span className="font-display text-2xl font-bold leading-tight text-white">{post.title}</span>
             </div>
-            {post.fileUrl && (
-              <audio ref={media} src={post.fileUrl} loop preload="none" onPlay={() => setPaused(false)} onPause={() => setPaused(true)} />
-            )}
           </div>
         )}
         {post.kind === "image" && post.fileUrl && (
@@ -226,48 +237,31 @@ function Slide({
 
       {/* Toucher l'écran : un appui pause / reprise, deux appuis j'aime */}
       <button
-          type="button"
-          onClick={tap}
-          aria-label={!playable ? "Deux appuis pour aimer" : !soundOn ? "Activer le son" : paused ? "Lire" : "Mettre en pause"}
-          className="absolute inset-0 z-[1] flex items-center justify-center"
-        >
-          {playable && soundOn && paused && (
-            <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-black/40 backdrop-blur">
-              <svg width="30" height="30" viewBox="0 0 16 16" fill="#fff"><path d="M4 2.5v11l9.5-5.5z" /></svg>
-            </span>
-          )}
-          {hearts.map((h) => (
-            <svg
-              key={h.id}
-              aria-hidden="true"
-              width="96"
-              height="96"
-              viewBox="0 0 24 24"
-              fill="#ff1414"
-              className="pointer-events-none absolute animate-[heartpop_0.9s_ease-out_forwards]"
-              style={{ left: h.x - 48, top: h.y - 48 }}
-            >
-              <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
-            </svg>
-          ))}
-        </button>
-      {playable && !soundOn && (
-        <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-20 z-[2] -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3.5 py-1.5 text-[13px] font-semibold text-white backdrop-blur">
-          🔇 Touche pour le son
-        </span>
-      )}
-      {playable && soundOn && (
-        <button
-          type="button"
-          onClick={onMute}
-          aria-label="Couper le son"
-          className="absolute left-3 top-16 z-[2] flex size-10 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+        type="button"
+        onClick={tap}
+        aria-label={!playable ? "Deux appuis pour aimer" : paused ? "Lire" : "Mettre en pause"}
+        className="absolute inset-0 z-[1] flex items-center justify-center"
+      >
+        {playable && ready && visible && paused && (
+          <span aria-hidden="true" className="flex size-20 items-center justify-center rounded-full bg-black/40 backdrop-blur">
+            <svg width="30" height="30" viewBox="0 0 16 16" fill="#fff"><path d="M4 2.5v11l9.5-5.5z" /></svg>
+          </span>
+        )}
+        {hearts.map((h) => (
+          <svg
+            key={h.id}
+            aria-hidden="true"
+            width="96"
+            height="96"
+            viewBox="0 0 24 24"
+            fill="#ff1414"
+            className="pointer-events-none absolute animate-[heartpop_0.9s_ease-out_forwards]"
+            style={{ left: h.x - 48, top: h.y - 48 }}
+          >
+            <path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 4.4 2.6.9-1.4 2.3-2.6 4.4-2.6 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20z" />
           </svg>
-        </button>
-      )}
+        ))}
+      </button>
 
       {/* Bas de l'écran : qui, quoi */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] bg-gradient-to-t from-black/85 via-black/40 to-transparent pb-4 pl-4 pr-20 pt-24">
