@@ -13,10 +13,10 @@ import type {
 
 const WORK_FIELDS =
   "id, kind, title, genre, caption, file_url, created_at, like_count, repost_count, view_count, credits(role, profile:profiles(handle, display_name)), comments(id, body, created_at, author:profiles(handle, display_name))";
-const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, is_pro";
+const AUTHOR_FIELDS = "id, handle, display_name, category, city, bio, remote, avatar_url, cover_url, followers_count, stripe_account_id, is_pro";
 
 const CREATOR_SELECT =
-  "id, handle, display_name, category, city, bio, remote, avatar_url, followers_count, stripe_account_id, is_pro, services(id, creator_id, title, price_cents, unit, remote_ok), works(" + WORK_FIELDS + ")";
+  "id, handle, display_name, category, city, bio, remote, avatar_url, cover_url, followers_count, stripe_account_id, is_pro, services(id, creator_id, title, price_cents, unit, remote_ok), works(" + WORK_FIELDS + ")";
 
 function toService(s: any): Service {
   return { id: s.id, creatorId: s.creator_id, title: s.title, priceCents: s.price_cents, unit: s.unit, remoteOk: s.remote_ok };
@@ -32,6 +32,7 @@ function toCreator(row: any): Creator {
     bio: row.bio,
     remote: row.remote,
     avatarUrl: row.avatar_url,
+    coverUrl: row.cover_url ?? null,
     followersCount: row.followers_count,
     isPro: Boolean(row.is_pro),
     hasPayments: Boolean(row.stripe_account_id),
@@ -77,6 +78,7 @@ export async function getViewer(): Promise<Viewer | null> {
       ? {
           handle: p.handle, displayName: p.display_name, accountType: p.account_type, category: p.category,
           city: p.city, bio: p.bio, remote: p.remote, stripeAccountId: p.stripe_account_id, isAdmin: Boolean(p.is_admin),
+          avatarUrl: p.avatar_url ?? null, coverUrl: p.cover_url ?? null,
         }
       : null,
   };

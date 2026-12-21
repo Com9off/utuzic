@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { toggleFollow } from "@/app/actions";
-import { readDemoFollows, useDemoFollows, writeDemoFollows } from "./demo-store";
+import { readDemoDiscoveries, readDemoFollows, useDemoFollows, writeDemoDiscoveries, writeDemoFollows } from "./demo-store";
 
 type Props = {
   creatorId: string;
@@ -34,8 +34,15 @@ export function FollowButton({ creatorId, creatorName, followersCount, initialFo
       if (all[creatorId]) {
         delete all[creatorId];
       } else {
-        all[creatorId] = followersCount + 1;
-        setToast(`Badge débloqué : tu as découvert ${creatorName} à ${followersCount + 1} abonnés.`);
+        const found = readDemoDiscoveries();
+        const first = found[creatorId];
+        all[creatorId] = first ?? followersCount + 1;
+        if (!first) writeDemoDiscoveries({ ...found, [creatorId]: followersCount + 1 });
+        setToast(
+          first
+            ? `Badge retrouvé : tu avais découvert ${creatorName} à ${first} abonnés.`
+            : `Badge débloqué : tu as découvert ${creatorName} à ${followersCount + 1} abonnés.`,
+        );
       }
       writeDemoFollows(all);
       return;

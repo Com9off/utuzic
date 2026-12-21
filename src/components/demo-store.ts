@@ -46,3 +46,8 @@ const NO_FOLLOWS: Record<string, number> = {};
 export const useDemoFollows = () => useDemo("follows", NO_FOLLOWS);
 export const readDemoFollows = () => readDemo("follows", NO_FOLLOWS);
 export const writeDemoFollows = (v: Record<string, number>) => writeDemo("follows", v);
+
+/** Premières découvertes : gardées même après un désabonnement (le badge revient au réabonnement). */
+const NO_DISCOVERIES: Record<string, number> = {};
+export const readDemoDiscoveries = () => readDemo("discoveries", NO_DISCOVERIES);
+export const writeDemoDiscoveries = (v: Record<string, number>) => writeDemo("discoveries", v);

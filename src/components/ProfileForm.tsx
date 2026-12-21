@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { saveProfile } from "@/app/actions";
 import { CATEGORIES, type AccountType } from "@/lib/types";
+import { PhotoPicker } from "./PhotoPicker";
 import { inputClass, primaryButton } from "./ui";
 
 type Initial = {
@@ -13,6 +14,8 @@ type Initial = {
   city?: string;
   bio?: string;
   remote?: boolean;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
 };
 
 export function ProfileForm({ back, initial, submitLabel }: { back: string; initial: Initial; submitLabel: string }) {
@@ -47,6 +50,11 @@ export function ProfileForm({ back, initial, submitLabel }: { back: string; init
           ))}
         </div>
       </fieldset>
+
+      <PhotoPicker name="avatar" label="Photo de profil" shape="round" initialUrl={initial.avatarUrl ?? null} />
+      {creator && (
+        <PhotoPicker name="cover" label="Photo de couverture (en haut de ton profil)" shape="cover" initialUrl={initial.coverUrl ?? null} />
+      )}
 
       <Field label={creator ? "Nom de scène ou de structure" : "Ton prénom ou pseudo"} name="display_name" defaultValue={initial.displayName} required />
       <Field label="Identifiant (pour ton lien utuzic.fr/c/…)" name="handle" defaultValue={initial.handle} required pattern="[a-z0-9-]{2,40}" placeholder="ex. nyla-k" />

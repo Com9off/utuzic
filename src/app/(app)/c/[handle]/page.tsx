@@ -49,8 +49,16 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
       <title>{`${creator.displayName} · UTUZIC`}</title>
       <section className="-mx-5 -mt-5 flex flex-col gap-4 border-b border-line bg-surface/85 px-5 pb-6">
         <div
-          className={`-mx-5 h-28 px-5 pt-1 ${p ? "" : creator.category === "studio" || creator.category === "clippeur" ? "grad-red" : "grad-blue"}`}
-          style={p ? { backgroundImage: `radial-gradient(120% 140% at 90% 0%, ${p.banner[0]}, ${p.banner[1]} 70%)` } : undefined}
+          className={`-mx-5 bg-cover bg-center px-5 pt-1 ${creator.coverUrl ? "aspect-[3/1] min-h-28" : "h-28"} ${
+            p || creator.coverUrl ? "" : creator.category === "studio" || creator.category === "clippeur" ? "grad-red" : "grad-blue"
+          }`}
+          style={
+            creator.coverUrl
+              ? { backgroundImage: `linear-gradient(to bottom, rgba(7,6,11,0.35), rgba(7,6,11,0) 40%, rgba(7,6,11,0.55)), url(${creator.coverUrl})` }
+              : p
+                ? { backgroundImage: `radial-gradient(120% 140% at 90% 0%, ${p.banner[0]}, ${p.banner[1]} 70%)` }
+                : { backgroundImage: "radial-gradient(120% 140% at 90% 0%, #3a0d6b, #0e0a1f 70%)" }
+          }
         >
           <div className="relative">
             <span aria-hidden="true" className="absolute right-0 top-3 flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 font-mono text-[11px] text-white">

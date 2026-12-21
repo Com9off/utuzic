@@ -49,7 +49,7 @@ Puis ouvre http://localhost:3000. Sans configuration, le site tourne en **mode d
 ## Brancher les vrais comptes (Supabase, gratuit)
 
 1. Crée un projet sur [supabase.com](https://supabase.com) (offre gratuite).
-2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) , `supabase/migrations/0005_securite.sql` `supabase/migrations/0006_pros.sql` `supabase/migrations/0007_moderation.sql` (signalements) et `supabase/migrations/0008_en_feu.sql` (lectures). Ils créent les tables, les règles d'accès et le stockage des fichiers.
+2. Dans **SQL Editor**, colle et exécute `supabase/migrations/0001_init.sql`, puis `supabase/migrations/0002_reactions_beats.sql` (j'aime, commentaires, instrus, créneaux) `supabase/migrations/0003_parrains.sql` (programme Parrains) , `supabase/migrations/0004_reposts.sql` (republier) , `supabase/migrations/0005_securite.sql` `supabase/migrations/0006_pros.sql` `supabase/migrations/0007_moderation.sql` (signalements) `supabase/migrations/0008_en_feu.sql` (lectures), `0009_couverture.sql` (photo de couverture) et `0010_decouvertes.sql` (badge découvreur permanent). Ils créent les tables, les règles d'accès et le stockage des fichiers.
 3. Dans **Authentication > URL Configuration**, ajoute `http://localhost:3000/auth/callback` (et l'adresse du site en ligne plus tard) aux Redirect URLs.
 4. Copie `.env.example` en `.env.local` et remplis les trois variables Supabase (Project Settings > API).
 5. Relance `npm run dev`.

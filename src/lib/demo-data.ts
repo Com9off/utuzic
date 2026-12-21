@@ -20,11 +20,13 @@ type DemoWork = {
   source?: [string, string];
 };
 
-type DemoInput = Omit<Creator, "services" | "works" | "avatarUrl" | "hasPayments" | "profile"> & {
+type DemoInput = Omit<Creator, "services" | "works" | "avatarUrl" | "coverUrl" | "hasPayments" | "profile"> & {
   services: [string, number, string | null, boolean][];
   works: DemoWork[];
   /** Photo dans /demo/avatars/<handle>.jpg ; sinon initiales. */
   avatar: boolean;
+  /** Photo de couverture dans /demo/. */
+  cover?: string;
   banner: [string, string];
   since: string;
   resp: string;
@@ -157,7 +159,7 @@ const raw: DemoInput[] = [
   {
     id: "d-sana", handle: "sana-972", displayName: "Sana", category: "artiste", city: "Fort-de-France", remote: true, followersCount: 640, isPro: false,
     bio: "Dancehall, afro, shatta 🇲🇶 Je bosse à distance avec des beatmakers de l'Hexagone. Premier EP « Doubout » le 9 janvier.",
-    avatar: false, banner: ["#ff8c3c", "#5a0f3c"], since: "2026-10", resp: "~6 h", jobs: 4, rating: [5, 3], tags: ["Dancehall", "Afro", "Shatta"],
+    cover: "cover-sana.jpg", avatar: false, banner: ["#ff8c3c", "#5a0f3c"], since: "2026-10", resp: "~6 h", jobs: 4, rating: [5, 3], tags: ["Dancehall", "Afro", "Shatta"],
     reviews: [["kayo-prod", 5, "Refrain posé en une journée, énergie folle.", "Featuring", "2026-12-09"]],
     services: [["Featuring", 10000, "par titre", true], ["Refrain / hook", 7000, "par titre", true]],
     works: [
@@ -185,7 +187,7 @@ const raw: DemoInput[] = [
   {
     id: "d-hangar", handle: "le-hangar-studio", displayName: "Le Hangar", category: "studio", city: "Nantes", remote: false, followersCount: 1530, isPro: true,
     bio: "Studio d'enregistrement dans un ancien hangar de l'île de Nantes. 2 cabines, une grande pièce pour les groupes, parking gratuit.",
-    avatar: true, banner: ["#5c3a14", "#120b04"], since: "2026-09", resp: "~1 h", jobs: 92, rating: [4.7, 58], tags: ["Enregistrement", "Groupes", "Résidences"],
+    cover: "photo-hangar.jpg", avatar: true, banner: ["#5c3a14", "#120b04"], since: "2026-09", resp: "~1 h", jobs: 92, rating: [4.7, 58], tags: ["Enregistrement", "Groupes", "Résidences"],
     reviews: [["yanis-bzh", 4.5, "Grand espace, bon accueil. Un peu loin du tram le soir.", "Enregistrement", "2026-12-03"]],
     services: [["Enregistrement avec ingé", 4500, "l'heure", false], ["Journée studio", 30000, "la journée", false]],
     works: [
@@ -197,7 +199,7 @@ const raw: DemoInput[] = [
   {
     id: "d-yanis", handle: "yanis-bzh", displayName: "Yanis", category: "artiste", city: "Lannion", remote: true, followersCount: 34, isPro: false,
     bio: "17 ans, rap depuis 2 ans. Première vraie séance studio faite en novembre. Je cherche des gens motivés en Bretagne.",
-    avatar: false, banner: ["#0a4650", "#030f12"], since: "2026-11", resp: "~1 j", jobs: 0, rating: null, tags: ["Rap", "Boom bap"],
+    cover: "cover-maree.jpg", avatar: false, banner: ["#0a4650", "#030f12"], since: "2026-11", resp: "~1 j", jobs: 0, rating: null, tags: ["Rap", "Boom bap"],
     reviews: [],
     services: [],
     works: [
@@ -225,7 +227,7 @@ const raw: DemoInput[] = [
   {
     id: "d-milo", handle: "beatsbymilo", displayName: "beatsbymilo", category: "beatmaker", city: "Bordeaux", remote: true, followersCount: 735, isPro: false,
     bio: "19 ans, FL Studio depuis la 4e. Trap mélodique et R&B. Instrus en location pas chères pour les artistes qui débutent.",
-    avatar: false, banner: ["#3d1a6b", "#0b0614"], since: "2026-10", resp: "~2 h", jobs: 18, rating: [4.7, 12], tags: ["Trap mélodique", "R&B", "Petits prix"],
+    cover: "cover-beattape.jpg", avatar: false, banner: ["#3d1a6b", "#0b0614"], since: "2026-10", resp: "~2 h", jobs: 18, rating: [4.7, 12], tags: ["Trap mélodique", "R&B", "Petits prix"],
     reviews: [["yanis-bzh", 5, "Location à 15 € pour mon premier son, merci frère.", "Instru en location", "2026-12-01"]],
     services: [["Instru sur mesure", 8000, null, true]],
     works: [
@@ -263,9 +265,10 @@ const raw: DemoInput[] = [
 
 const nameOf = (handle: string) => raw.find((r) => r.handle === handle)?.displayName ?? handle;
 
-export const DEMO_CREATORS: Creator[] = raw.map(({ avatar, banner, since, resp, jobs, rating, tags, reviews, ...c }) => ({
+export const DEMO_CREATORS: Creator[] = raw.map(({ avatar, cover, banner, since, resp, jobs, rating, tags, reviews, ...c }) => ({
   ...c,
   avatarUrl: avatar ? `/demo/avatars/${c.handle}.jpg` : null,
+  coverUrl: cover ? `/demo/${cover}` : null,
   profile: {
     banner, memberSince: since, responseTime: resp, completedJobs: jobs, tags,
     rating: rating ? { average: rating[0], count: rating[1] } : null,

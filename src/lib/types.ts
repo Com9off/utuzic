@@ -96,6 +96,8 @@ export type Creator = {
   bio: string;
   remote: boolean;
   avatarUrl: string | null;
+  /** Photo de couverture (format 3:1) ; sinon un dégradé nuit néon. */
+  coverUrl: string | null;
   followersCount: number;
   /** Professionnel vérifié (SIRET) ; sinon particulier. */
   isPro: boolean;
@@ -138,6 +140,8 @@ export type Viewer = {
     remote: boolean;
     stripeAccountId: string | null;
     isAdmin: boolean;
+    avatarUrl: string | null;
+    coverUrl: string | null;
   } | null;
 };
 

@@ -90,6 +90,20 @@ export async function saveProfile(form: FormData) {
     : await supabase.from("profiles").insert({ id: user.id, ...values, referred_by: await sponsorFromCookie(user.id) });
   if (error) fail(back, error.code === "23505" ? "Cet identifiant est déjà pris." : "Enregistrement impossible.");
 
+  // Photos : déjà recadrées et allégées par le téléphone (JPEG). Une nouvelle adresse à chaque envoi
+  // pour que l'ancienne photo ne reste pas en cache.
+  const photos: Record<string, string> = {};
+  for (const [field, column] of [["avatar", "avatar_url"], ["cover", "cover_url"]] as const) {
+    const file = form.get(field);
+    if (!(file instanceof File) || file.size === 0) continue;
+    if (!file.type.startsWith("image/") || file.size > 3 * 1024 * 1024) fail(back, "Photo trop lourde ou dans un format non pris en charge.");
+    const path = `${user.id}/profil/${field}-${crypto.randomUUID()}.jpg`;
+    const up = await supabase.storage.from("works").upload(path, file, { contentType: "image/jpeg" });
+    if (up.error) fail(back, "L'envoi de la photo a échoué.");
+    photos[column] = supabase.storage.from("works").getPublicUrl(path).data.publicUrl;
+  }
+  if (Object.keys(photos).length > 0) await supabase.from("profiles").update(photos).eq("id", user.id);
+
   const siret = str(form, "siret", 20).replace(/\s/g, "");
   if (siret && accountType === "creator") {
     if (!/^[0-9]{14}$/.test(siret)) fail(back, "Le SIRET compte 14 chiffres.");
