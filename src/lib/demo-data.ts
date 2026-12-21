@@ -208,7 +208,7 @@ const raw: DemoInput[] = [
         source: ["Voix : « Bass In Your Face » de Donnie Ozone · CC BY 3.0", IA + "BassInYourFaceAcapellaTrapStyle140BPMCCBY"],
         comments: [["kayo-prod", "Bienvenue ! Si tu veux on fait une séance ensemble"], ["tiago", "Force à toi frérot"]] },
       { kind: "image", title: "Marée basse (projet)", genre: "Drill", file: "/demo/cover-maree.jpg", at: "2026-12-14T17:00:00+01:00", likes: 9,
-        caption: "Mon projet pour 2027. 6 titres, il me manque 2 prods.", credits: [["cover", "noir-ivoire"]] },
+        caption: "Mon projet pour 2027. 6 titres, il me manque 2 prods.", credits: [["cover", "noir-ivoire"], ["feat", "tiago"]] },
     ],
   },
   {

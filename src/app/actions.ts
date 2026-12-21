@@ -1,6 +1,7 @@
 "use server";
 
 import { asStyle } from "@/lib/styles";
+import { asDemoRole, DEMO_ROLE_COOKIE } from "@/lib/demo-role";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -581,4 +582,10 @@ export async function countView(workId: string): Promise<void> {
   if (isDemo || !/^[0-9a-f-]{36}$/i.test(workId)) return;
   const supabase = await createSupabaseServer();
   await supabase.rpc("add_view", { work: workId });
+}
+
+/** Démo : changer de type de compte pour essayer chaque rôle. */
+export async function setDemoRole(role: string): Promise<void> {
+  if (!isDemo) return;
+  (await cookies()).set(DEMO_ROLE_COOKIE, asDemoRole(role), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
 }

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
+import { PostTile as Tile } from "@/components/PostTile";
 import { StyleChips } from "@/components/StyleChips";
 import { TrendingTop } from "@/components/TrendingTop";
 import { Loading, inputClass } from "@/components/ui";
 import { getFeed, getTrending } from "@/lib/data";
 import { asStyle } from "@/lib/styles";
-import { CATEGORIES, type Post } from "@/lib/types";
+import { CATEGORIES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Découvrir" };
 
@@ -123,31 +124,5 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/decouvrir">
         )}
       </section>
     </>
-  );
-}
-
-/** Vignette façon Instagram Explore : on touche pour ouvrir la publication sur le profil. */
-function Tile({ post }: { post: Post }) {
-  const bg =
-    post.kind === "image" && post.fileUrl
-      ? { backgroundImage: `linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0) 55%), url(${post.fileUrl})` }
-      : undefined;
-  return (
-    <Link
-      href={`/c/${post.author.handle}#post-${post.id}`}
-      className={`relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-2xl bg-cover bg-center p-2.5 ${
-        bg ? "" : post.kind === "video" ? "bg-gradient-to-b from-purple/60 via-surface-2 to-night" : "bg-gradient-to-br from-electric/60 via-purple/40 to-blood/50"
-      }`}
-      style={bg}
-    >
-      {post.kind === "video" && post.fileUrl && (
-        <video src={`${post.fileUrl}#t=0.5`} muted playsInline preload="metadata" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-80" />
-      )}
-      <span aria-hidden="true" className="absolute left-2 top-2 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-semibold text-white">
-        {post.kind === "video" ? "▶ Vidéo" : post.kind === "audio" ? "♪ Son" : "Image"}
-      </span>
-      <span className="relative line-clamp-2 text-[13px] font-semibold leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{post.title}</span>
-      <span className="relative truncate text-[11px] text-white/80">{post.author.displayName}{post.genre ? ` · ${post.genre}` : ""}</span>
-    </Link>
   );
 }
