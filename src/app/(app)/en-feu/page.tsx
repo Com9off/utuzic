@@ -5,7 +5,7 @@ import { PostCard } from "@/components/PostCard";
 import { StyleChips } from "@/components/StyleChips";
 import { BackLink, Loading } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getFollowedIds, getLikedIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
+import { getFollowedIds, getLikedIds, getPlaylistIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
 import { asStyle } from "@/lib/styles";
 
 export const metadata: Metadata = { title: "En feu" };
@@ -33,9 +33,10 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
   const ville = typeof sp.ville === "string" ? sp.ville : null;
   const style = asStyle(sp.style);
   const [ranked, viewer] = await Promise.all([getTrending(), getViewer()]);
-  const [followedIds, likedIds, repostedIds] = viewer
-    ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id), getRepostedIds(viewer.id)])
-    : [[], [], []];
+  const [followedIds, likedIds, repostedIds, playlistIds] = viewer
+    ? await Promise.all([getFollowedIds(viewer.id), getLikedIds(viewer.id), getRepostedIds(viewer.id), getPlaylistIds(viewer.id)])
+    : [[], [], [], []];
+  const inPlaylist = new Set(playlistIds);
   const followed = new Set(followedIds);
   const liked = new Set(likedIds);
   const reposted = new Set(repostedIds);
@@ -79,6 +80,7 @@ async function Hot({ searchParams }: { searchParams: PageProps<"/en-feu">["searc
             post={t.post}
             following={followed.has(t.post.author.id)}
             liked={liked.has(t.post.id)}
+            inPlaylist={inPlaylist.has(t.post.id)}
             reposted={reposted.has(t.post.id)}
             viewerId={viewer?.id}
             demo={isDemo}

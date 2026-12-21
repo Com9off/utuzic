@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { addComment, toggleLike, toggleRepost } from "@/app/actions";
+import { addComment, toggleLike, togglePlaylist, toggleRepost } from "@/app/actions";
 import type { Comment } from "@/lib/types";
 import { readDemo, useDemo, writeDemo } from "./demo-store";
+import { dropFromQueue } from "./playlist-player";
 import { ReportButton } from "./ReportButton";
 
 type Props = {
@@ -19,18 +21,24 @@ type Props = {
   comments: Comment[];
   demo: boolean;
   signedIn: boolean;
+  /** Son ou vidéo : peut aller dans « Ma playlist ». */
+  playable?: boolean;
+  initialInPlaylist?: boolean;
   /** « rail » : colonne d'icônes à droite de la vidéo, façon TikTok, commentaires en panneau. */
   variant?: "row" | "rail";
 };
 
 const NONE_BOOL: Record<string, boolean> = {};
+const NO_IDS: string[] = [];
 const NONE_COMMENTS: Record<string, Comment[]> = {};
 
 export function PostActions({
-  postId, shareUrl, title, likeCount, initialLiked, repostCount, initialReposted, canRepost, comments, demo, signedIn, variant = "row",
+  postId, shareUrl, title, likeCount, initialLiked, repostCount, initialReposted, canRepost, comments, demo, signedIn, variant = "row", playable = false, initialInPlaylist = false,
 }: Props) {
+  const router = useRouter();
   const demoLikes = useDemo("likes", NONE_BOOL);
-  const demoSaved = useDemo("saved", NONE_BOOL);
+  const demoPlaylist = useDemo("playlist", NO_IDS);
+  const [serverInPlaylist, setServerInPlaylist] = useState(initialInPlaylist);
   const demoReposts = useDemo("reposts", NONE_BOOL);
   const demoComments = useDemo("comments", NONE_COMMENTS);
   const [serverLiked, setServerLiked] = useState(initialLiked);
@@ -42,7 +50,7 @@ export function PostActions({
   const [pending, start] = useTransition();
 
   const liked = demo ? Boolean(demoLikes[postId]) : serverLiked;
-  const saved = Boolean(demoSaved[postId]);
+  const saved = demo ? demoPlaylist.includes(postId) : serverInPlaylist;
   const allComments = [...comments, ...(demo ? demoComments[postId] ?? [] : extraComments)];
   const likes = likeCount + (liked && !initialLiked ? 1 : 0) - (!liked && initialLiked ? 1 : 0);
   const reposted = demo ? Boolean(demoReposts[postId]) : serverReposted;
@@ -70,8 +78,18 @@ export function PostActions({
   }
 
   function save() {
-    const all = readDemo("saved", NONE_BOOL);
-    writeDemo("saved", { ...all, [postId]: !all[postId] });
+    if (saved) dropFromQueue(postId);
+    if (demo) {
+      const all = readDemo("playlist", NO_IDS);
+      writeDemo("playlist", all.includes(postId) ? all.filter((id) => id !== postId) : [...all, postId]);
+      return;
+    }
+    if (!signedIn) {
+      router.push("/connexion");
+      return;
+    }
+    setServerInPlaylist(!serverInPlaylist);
+    start(async () => setServerInPlaylist((await togglePlaylist(postId)).inPlaylist));
   }
 
   async function share() {
@@ -157,11 +175,12 @@ export function PostActions({
           </svg>
           <span>{copied ? "Copié" : "Partager"}</span>
         </button>
-        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${base} ${saved ? "text-neon" : "text-white"}`}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill={saved ? "currentColor" : "rgba(255,255,255,0.12)"} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 3h12v18l-6-4-6 4z" />
-          </svg>
-        </button>
+        {playable && (
+          <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer de ma playlist" : "Ajouter à ma playlist"} className={`${base} ${saved ? "text-neon" : "text-white"}`}>
+            <PlaylistIcon size={30} added={saved} />
+            <span className="text-white">Playlist</span>
+          </button>
+        )}
         <div className="text-white [filter:drop-shadow(0_1px_3px_rgba(0,0,0,0.7))]">
           <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} />
         </div>
@@ -253,11 +272,11 @@ export function PostActions({
         </button>
         <div className="ml-auto flex items-center">
           <ReportButton target="work" targetId={postId} label="cette publication" demo={demo} signedIn={signedIn} />
-        <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer des enregistrements" : "Enregistrer"} className={`${btn} ${saved ? "text-neon" : "text-soft"}`}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 3h12v18l-6-4-6 4z" />
-          </svg>
-        </button>
+        {playable && (
+          <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? "Retirer de ma playlist" : "Ajouter à ma playlist"} className={`${btn} ${saved ? "text-neon" : "text-soft"}`}>
+            <PlaylistIcon size={22} added={saved} />
+          </button>
+        )}
         </div>
       </div>
 
@@ -337,6 +356,15 @@ function CommentSheet({ open, onClose, count, children }: { open: boolean; onClo
         {children}
       </div>
     </dialog>
+  );
+}
+
+function PlaylistIcon({ size, added }: { size: number; added: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h12M3 11h12M3 16h7" />
+      {added ? <path d="M14 17l2.5 2.5L21 14" /> : <path d="M18 13v7M14.5 16.5h7" />}
+    </svg>
   );
 }
 

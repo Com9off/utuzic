@@ -9,6 +9,7 @@ import { DemoBadges } from "@/components/DemoBadges";
 import { DemoReposts } from "@/components/DemoReposts";
 import { DemoRoleSwitcher } from "@/components/DemoRoleSwitcher";
 import { LegalLinks } from "@/components/LegalLinks";
+import { PlaylistView } from "@/components/PlaylistView";
 import { PostTile } from "@/components/PostTile";
 import { ProBadge } from "@/components/ProBadge";
 import { ShareProfile } from "@/components/ShareProfile";
@@ -17,7 +18,7 @@ import { Loading, PageTitle, primaryButton, secondaryButton } from "@/components
 import { isDemo, isStripeConfigured } from "@/lib/config";
 import { DEMO_CREATORS, DEMO_POSTS } from "@/lib/demo-data";
 import { asDemoRole, DEMO_ROLE_COOKIE } from "@/lib/demo-role";
-import { getBadges, getCreator, getCreditedPosts, getRepostedPosts, getViewer } from "@/lib/data";
+import { getBadges, getCreator, getCreditedPosts, getPlaylist, getRepostedPosts, getViewer } from "@/lib/data";
 import { euros } from "@/lib/money";
 import { categoryLabel, type Creator, type Post } from "@/lib/types";
 
@@ -71,6 +72,7 @@ async function Me({ searchParams }: { searchParams: PageProps<"/profil">["search
           credited={creator ? await getCreditedPosts(creator.id, creator.handle) : []}
           badges={demoBadges}
           reposts={demoReposts}
+          playlist={<PlaylistView demo posts={DEMO_POSTS} />}
           tab={tab}
           demo
           switcher={<DemoRoleSwitcher current={role} />}
@@ -99,10 +101,11 @@ async function Me({ searchParams }: { searchParams: PageProps<"/profil">["search
 
   const p = viewer.profile;
   const creator = p.accountType === "creator" ? await getCreator(p.handle) : null;
-  const [badges, credited, reposted] = await Promise.all([
+  const [badges, credited, reposted, playlist] = await Promise.all([
     getBadges(viewer.id),
     creator ? getCreditedPosts(creator.id, creator.handle) : Promise.resolve([] as Post[]),
     getRepostedPosts(viewer.id, p.handle),
+    getPlaylist(viewer.id),
   ]);
   const me: Me = creator
     ? { ...creatorIdentity(creator), isAdmin: p.isAdmin }
@@ -122,6 +125,7 @@ async function Me({ searchParams }: { searchParams: PageProps<"/profil">["search
             <Grid posts={reposted} />
           )
         }
+        playlist={<PlaylistView demo={false} posts={playlist} />}
         tab={tab}
         demo={false}
         footer={
@@ -156,13 +160,14 @@ function creatorIdentity(c: Creator) {
 
 /** Mon profil, façon Instagram : couverture, photo, chiffres, puis mes contenus en onglets. */
 function ProfileView({
-  me, creator, credited, badges, reposts, tab, demo, switcher, footer,
+  me, creator, credited, badges, reposts, playlist, tab, demo, switcher, footer,
 }: {
   me: Me;
   creator: Creator | null;
   credited: Post[];
   badges: ReactNode;
   reposts: ReactNode;
+  playlist: ReactNode;
   tab: string;
   demo: boolean;
   switcher?: ReactNode;
@@ -172,13 +177,15 @@ function ProfileView({
   const tabs = isCreator
     ? [
         { key: "", label: "Publications" },
-        { key: "credite", label: "Crédité sur" },
+        { key: "credite", label: "Crédits" },
         { key: "services", label: "Services" },
+        { key: "playlist", label: "Playlist" },
         { key: "badges", label: "Badges" },
       ]
     : [
         { key: "", label: "Badges" },
         { key: "republications", label: "Republications" },
+        { key: "playlist", label: "Playlist" },
       ];
   const active = tabs.some((t) => t.key === tab) ? tab : "";
   const posts: Post[] = creator ? creator.works.map((w) => ({ ...w, author: creator })) : [];
@@ -246,7 +253,7 @@ function ProfileView({
             href={t.key ? `/profil?onglet=${t.key}` : "/profil"}
             scroll={false}
             aria-current={active === t.key ? "page" : undefined}
-            className={`flex min-h-11 flex-1 items-center justify-center border-b-2 text-[13px] font-semibold ${
+            className={`flex min-h-11 flex-1 items-center justify-center whitespace-nowrap border-b-2 px-0.5 text-[11.5px] font-semibold min-[360px]:px-1 min-[360px]:text-[13px] ${
               active === t.key ? "border-ink text-ink" : "border-transparent text-mute"
             }`}
           >
@@ -293,8 +300,10 @@ function ProfileView({
         </section>
       )}
       {!isCreator && active === "republications" && reposts}
+      {active === "playlist" && playlist}
 
       <nav aria-label="Mon compte" className="mt-2 flex flex-col overflow-hidden rounded-2xl border border-line bg-surface/85">
+        <MenuLink href="/profil?onglet=playlist" icon="🎧" label="Ma playlist" />
         <MenuLink href="/profil/reservations" icon="📅" label="Réservations et achats" />
         {isCreator && <MenuLink href="/profil/parrainage" icon="🤝" label="Programme Parrains" />}
         {isCreator && creator.category === "beatmaker" && <MenuLink href={demo ? "/instrus" : "/profil/modifier"} icon="🎹" label="Ma boutique d'instrus" />}

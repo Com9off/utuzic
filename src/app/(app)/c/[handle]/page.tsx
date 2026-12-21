@@ -10,7 +10,7 @@ import { ProBadge } from "@/components/ProBadge";
 import { ReportButton } from "@/components/ReportButton";
 import { BackLink, Loading, secondaryButton } from "@/components/ui";
 import { isDemo } from "@/lib/config";
-import { getBeats, getCreator, getCreditedPosts, getLikedIds, getRepostedIds, getRepostedPosts, getTrending, getViewer, isFollowing } from "@/lib/data";
+import { getBeats, getCreator, getCreditedPosts, getLikedIds, getPlaylistIds, getRepostedIds, getRepostedPosts, getTrending, getViewer, isFollowing } from "@/lib/data";
 import { euros } from "@/lib/money";
 import { pepiteOfWeek } from "@/lib/trending";
 import { categoryLabel, isHourly } from "@/lib/types";
@@ -29,14 +29,16 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
   if (!creator) notFound();
   const isMe = viewer?.id === creator.id;
   const following = viewer && !isMe ? await isFollowing(viewer.id, creator.id) : false;
-  const [credited, repostedPosts, likedIds, myReposts, beats, ranked] = await Promise.all([
+  const [credited, repostedPosts, likedIds, myReposts, beats, ranked, playlistIds] = await Promise.all([
     getCreditedPosts(creator.id, creator.handle),
     getRepostedPosts(creator.id, creator.handle),
     viewer ? getLikedIds(viewer.id) : Promise.resolve([] as string[]),
     viewer ? getRepostedIds(viewer.id) : Promise.resolve([] as string[]),
     creator.category === "beatmaker" ? getBeats({ creatorId: creator.id }) : Promise.resolve([]),
     getTrending(),
+    viewer ? getPlaylistIds(viewer.id) : Promise.resolve([] as string[]),
   ]);
+  const inPlaylist = new Set(playlistIds);
   const isTopPepite = pepiteOfWeek(ranked)?.post.author.id === creator.id;
   const heat = new Map(ranked.slice(0, 10).map((t) => [t.post.id, t.rank]));
   const liked = new Set(likedIds);
@@ -198,7 +200,7 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
         </div>
         {creator.works.length === 0 && <p className="text-sm text-mute">Rien de publié pour l&apos;instant.</p>}
         {creator.works.map((w) => (
-          <PostCard key={w.id} post={{ ...w, author: creator }} following={false} liked={liked.has(w.id)} reposted={reposted.has(w.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showAuthor={false} heatRank={heat.get(w.id)} />
+          <PostCard key={w.id} post={{ ...w, author: creator }} following={false} liked={liked.has(w.id)} inPlaylist={inPlaylist.has(w.id)} reposted={reposted.has(w.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showAuthor={false} heatRank={heat.get(w.id)} />
         ))}
       </section>
 
@@ -232,7 +234,7 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
           <h2 className="font-display text-lg font-bold">Crédité sur</h2>
           <p className="-mt-2 text-[13px] text-soft">Les sons et vidéos d&apos;autres créateurs sur lesquels {creator.displayName} a travaillé.</p>
           {credited.map((p) => (
-            <PostCard key={p.id} post={p} following={false} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={false} />
+            <PostCard key={p.id} post={p} following={false} liked={liked.has(p.id)} inPlaylist={inPlaylist.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={false} />
           ))}
         </section>
       )}
@@ -242,7 +244,7 @@ async function Profile({ params }: { params: PageProps<"/c/[handle]">["params"] 
           <h2 className="font-display text-lg font-bold">Republié</h2>
           <p className="-mt-2 text-[13px] text-soft">Les pépites que {creator.displayName} a choisi de mettre en avant.</p>
           {repostedPosts.map((p) => (
-            <PostCard key={p.id} post={p} following={false} liked={liked.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={false} />
+            <PostCard key={p.id} post={p} following={false} liked={liked.has(p.id)} inPlaylist={inPlaylist.has(p.id)} reposted={reposted.has(p.id)} viewerId={viewer?.id} demo={isDemo} signedIn={Boolean(viewer?.profile)} showFollow={false} />
           ))}
         </section>
       )}

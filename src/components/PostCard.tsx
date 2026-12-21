@@ -13,6 +13,7 @@ type Props = {
   post: Post;
   following: boolean;
   liked: boolean;
+  inPlaylist?: boolean;
   reposted?: boolean;
   viewerId?: string | null;
   demo: boolean;
@@ -23,7 +24,7 @@ type Props = {
   heatRank?: number;
 };
 
-export function PostCard({ post, following, liked, reposted = false, viewerId = null, demo, signedIn, showFollow = true, showAuthor = true, heatRank }: Props) {
+export function PostCard({ post, following, liked, inPlaylist = false, reposted = false, viewerId = null, demo, signedIn, showFollow = true, showAuthor = true, heatRank }: Props) {
   const a = post.author;
   return (
     <article id={`post-${post.id}`} className="flex scroll-mt-4 flex-col gap-3 rounded-3xl border border-line bg-gradient-to-b from-surface-2/90 to-surface/85 p-4 shadow-[0_10px_40px_-20px_rgba(155,48,255,0.45)]">
@@ -84,6 +85,8 @@ export function PostCard({ post, following, liked, reposted = false, viewerId = 
         comments={post.comments}
         demo={demo}
         signedIn={signedIn}
+        playable={post.kind !== "image" && Boolean(post.fileUrl)}
+        initialInPlaylist={inPlaylist}
       />
     </article>
   );

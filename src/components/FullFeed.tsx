@@ -25,6 +25,7 @@ type Props = {
   abonnements: Post[];
   likedIds: string[];
   repostedIds: string[];
+  playlistIds?: string[];
   followedIds: string[];
   viewerId: string | null;
   demo: boolean;
@@ -32,7 +33,7 @@ type Props = {
 };
 
 /** Accueil façon TikTok : une publication par écran, on glisse vers le haut pour passer à la suivante. */
-export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, followedIds, viewerId, demo, signedIn }: Props) {
+export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, playlistIds = [], followedIds, viewerId, demo, signedIn }: Props) {
   const [tab, setTab] = useState<Tab>("pour-toi");
   const ready = useSyncExternalStore(onUnlock, isUnlocked, () => false);
   const demoFollows = useDemoFollows();
@@ -41,6 +42,7 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
   const followed = new Set(demo ? Object.keys(demoFollows) : followedIds);
   const liked = new Set(likedIds);
   const reposted = new Set(repostedIds);
+  const inPlaylist = new Set(playlistIds);
   const heat = new Map(enFeu.slice(0, 10).map((t) => [t.post.id, t.rank]));
 
   const posts =
@@ -108,6 +110,7 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
               following={followed.has(p.author.id)}
               liked={liked.has(p.id)}
               reposted={reposted.has(p.id)}
+              inPlaylist={inPlaylist.has(p.id)}
               viewerId={viewerId}
               demo={demo}
               signedIn={signedIn}
@@ -121,13 +124,14 @@ export function FullFeed({ pourToi, enFeu, abonnements, likedIds, repostedIds, f
 }
 
 function Slide({
-  post, heatRank, following, liked, reposted, viewerId, demo, signedIn, ready,
+  post, heatRank, following, liked, reposted, inPlaylist, viewerId, demo, signedIn, ready,
 }: {
   post: Post;
   heatRank?: number;
   following: boolean;
   liked: boolean;
   reposted: boolean;
+  inPlaylist: boolean;
   viewerId: string | null;
   demo: boolean;
   signedIn: boolean;
@@ -323,6 +327,8 @@ function Slide({
           comments={post.comments}
           demo={demo}
           signedIn={signedIn}
+          playable={post.kind !== "image" && Boolean(post.fileUrl)}
+          initialInPlaylist={inPlaylist}
         />
       </div>
     </article>

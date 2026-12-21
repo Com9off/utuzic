@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FullFeed } from "@/components/FullFeed";
 import { isDemo } from "@/lib/config";
-import { getFeed, getFollowedIds, getFollowingFeed, getLikedIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
+import { getFeed, getFollowedIds, getFollowingFeed, getLikedIds, getPlaylistIds, getRepostedIds, getTrending, getViewer } from "@/lib/data";
 import type { Post } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Accueil" };
@@ -20,11 +20,12 @@ export default function HomeFeedPage() {
 
 async function Home() {
   const [feed, ranked, viewer] = await Promise.all([getFeed(), getTrending(), getViewer()]);
-  const [followedIds, likedIds, repostedIds, following] = await Promise.all([
+  const [followedIds, likedIds, repostedIds, following, playlistIds] = await Promise.all([
     viewer ? getFollowedIds(viewer.id) : Promise.resolve([] as string[]),
     viewer ? getLikedIds(viewer.id) : Promise.resolve([] as string[]),
     viewer ? getRepostedIds(viewer.id) : Promise.resolve([] as string[]),
     getFollowingFeed(viewer?.id ?? null),
+    viewer ? getPlaylistIds(viewer.id) : Promise.resolve([] as string[]),
   ]);
 
   // « Pour toi » : les 3 artistes en feu d'abord (même au-dessus de 1 000 abonnés), puis le fil des pépites.
@@ -43,6 +44,7 @@ async function Home() {
       abonnements={following}
       likedIds={likedIds}
       repostedIds={repostedIds}
+      playlistIds={playlistIds}
       followedIds={followedIds}
       viewerId={viewer?.id ?? null}
       demo={isDemo}

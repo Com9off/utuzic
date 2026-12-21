@@ -589,3 +589,20 @@ export async function setDemoRole(role: string): Promise<void> {
   if (!isDemo) return;
   (await cookies()).set(DEMO_ROLE_COOKIE, asDemoRole(role), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
 }
+
+/** Ajouter ou retirer une publication de « Ma playlist ». */
+export async function togglePlaylist(workId: string): Promise<{ inPlaylist: boolean }> {
+  const { supabase, user } = await requireProfile();
+  const { data: existing } = await supabase
+    .from("playlist_items")
+    .select("work_id")
+    .eq("work_id", workId)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  if (existing) {
+    await supabase.from("playlist_items").delete().eq("work_id", workId).eq("profile_id", user.id);
+    return { inPlaylist: false };
+  }
+  await supabase.from("playlist_items").insert({ work_id: workId, profile_id: user.id });
+  return { inPlaylist: true };
+}

@@ -479,3 +479,28 @@ export async function getNotifications(viewerId: string | null): Promise<Notific
   ];
   return list.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 50);
 }
+
+/** « Ma playlist », dans l'ordre d'ajout. */
+export async function getPlaylist(viewerId: string): Promise<Post[]> {
+  const supabase = await createSupabaseServer();
+  const { data: rows } = await supabase
+    .from("playlist_items")
+    .select("work_id")
+    .eq("profile_id", viewerId)
+    .order("created_at", { ascending: true })
+    .limit(200);
+  const ids = (rows ?? []).map((r) => r.work_id);
+  if (ids.length === 0) return [];
+  const { data } = await supabase
+    .from("works")
+    .select(`${WORK_FIELDS}, author:profiles!works_creator_id_fkey(${AUTHOR_FIELDS})`)
+    .in("id", ids);
+  const posts = (data ?? []).map(toPost);
+  return ids.map((id) => posts.find((p) => p.id === id)).filter((p): p is Post => Boolean(p));
+}
+
+export async function getPlaylistIds(viewerId: string): Promise<string[]> {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("playlist_items").select("work_id").eq("profile_id", viewerId).limit(500);
+  return (data ?? []).map((r) => r.work_id);
+}
